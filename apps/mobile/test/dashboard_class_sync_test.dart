@@ -66,7 +66,16 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.platformDispatcher.views.first.physicalSize = const Size(800, 2400);
+    binding.platformDispatcher.views.first.devicePixelRatio = 1.0;
     SharedPreferences.setMockInitialValues({});
+  });
+
+  tearDown(() {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.platformDispatcher.views.first.resetPhysicalSize();
+    binding.platformDispatcher.views.first.resetDevicePixelRatio();
   });
 
   group('Classroom Model & Membership Status Tests', () {
@@ -143,8 +152,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Memastikan kartu kelas ter-render dengan nama dan kode
-      expect(find.text('Pemrograman Mobile Terapan'), findsOneWidget);
-      expect(find.text('MOBIL123'), findsOneWidget);
+      expect(find.text('Pemrograman Mobile Terapan'), findsWidgets);
+      expect(find.text('MOBIL123'), findsWidgets);
       expect(find.text('Buka Kelas'), findsOneWidget);
 
       // Kartu kosong "Belum tergabung ke kelas pembelajaran" TIDAK boleh muncul
@@ -277,7 +286,7 @@ void main() {
 
       // Kelas yang dikelola muncul
       expect(find.text('Kelas yang Anda Kelola'), findsOneWidget);
-      expect(find.text('Pemrograman Visual'), findsOneWidget);
+      expect(find.text('Pemrograman Visual'), findsWidgets);
       expect(find.text('Pemrograman Web'), findsOneWidget);
 
       // Seksi Kelas yang Anda Ikuti dan kartu peringatan kosong disembunyikan
@@ -329,7 +338,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Kelas yang Anda Kelola'), findsOneWidget);
-      expect(find.text('Pemrograman Visual'), findsOneWidget);
+      expect(find.text('Pemrograman Visual'), findsWidgets);
 
       expect(find.text('Kelas yang Anda Ikuti'), findsOneWidget);
       expect(find.text('Metodologi Penelitian'), findsOneWidget);

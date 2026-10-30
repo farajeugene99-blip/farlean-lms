@@ -80,7 +80,7 @@ void main() {
       // Memastikan label navigasi ada
       expect(find.text('Beranda'), findsOneWidget);
       expect(find.text('Materi'), findsOneWidget);
-      expect(find.text('AI Tutor'), findsOneWidget);
+      expect(find.text('Hutao-AI'), findsOneWidget);
       expect(find.text('Diskusi'), findsOneWidget);
       expect(find.text('Profil'), findsOneWidget);
 

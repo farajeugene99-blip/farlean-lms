@@ -30,11 +30,15 @@ class MeetingListScreen extends StatefulWidget {
   State<MeetingListScreen> createState() => _MeetingListScreenState();
 }
 
-class _MeetingListScreenState extends State<MeetingListScreen> {
+class _MeetingListScreenState extends State<MeetingListScreen> with AutomaticKeepAliveClientMixin {
   late final MeetingRepository _meetingRepository;
   List<Meeting> _meetings = [];
   bool _isLoading = true;
   String? _errorMessage;
+  String? _currentClassId;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -195,6 +199,7 @@ class _MeetingListScreenState extends State<MeetingListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l10n = AppLocalizations.of(context);
     final authProvider = context.watch<AuthProvider>();
     final isStaff = RoleGuard.isStaff(authProvider.appUser);
@@ -275,10 +280,37 @@ class _MeetingListScreenState extends State<MeetingListScreen> {
       );
     }
 
+    if (_currentClassId != null && _currentClassId != effectiveClassId) {
+      _currentClassId = effectiveClassId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _loadMeetings();
+      });
+    } else {
+      _currentClassId = effectiveClassId;
+    }
+
+    final activeFilter = classProvider.activeModuleFilter;
+    final filteredMeetings = _meetings.where((m) {
+      switch (activeFilter) {
+        case 'pretest':
+          return m.pretestId != null && m.pretestId!.isNotEmpty;
+        case 'materi':
+          return m.materiId != null && m.materiId!.isNotEmpty;
+        case 'video':
+          return m.videoId != null && m.videoId!.isNotEmpty;
+        case 'posttest':
+          return m.posttestId != null && m.posttestId!.isNotEmpty;
+        default:
+          return true;
+      }
+    }).toList();
+
     return Column(
       children: [
-        if (classProvider.allClasses.isNotEmpty)
+        if (classProvider.allClasses.isNotEmpty) ...[
           _buildClassSelectorBar(classProvider, effectiveClassId),
+          _buildModuleFilterBar(classProvider),
+        ],
         Expanded(
           child: _isLoading
               ? LoadingIndicator(message: l10n.meetingLoading)
@@ -286,20 +318,95 @@ class _MeetingListScreenState extends State<MeetingListScreen> {
                   ? ErrorView(message: _errorMessage!, onRetry: _loadMeetings)
                   : _meetings.isEmpty
                       ? _buildEmptyMeetingsView(isStaff)
-                      : RefreshIndicator(
-                          onRefresh: _loadMeetings,
-                          child: ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
-                            itemCount: _meetings.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final meeting = _meetings[index];
-                              return _buildMeetingCard(meeting, isStaff);
-                            },
-                          ),
-                        ),
+                      : filteredMeetings.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24.0),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.filter_list_off_rounded,
+                                      size: 48,
+                                      color: context.textSecondaryColor.withAlpha(128),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'Tidak ada pertemuan dengan modul $activeFilter',
+                                      style: TextStyle(
+                                        color: context.textSecondaryColor,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    TextButton.icon(
+                                      onPressed: () => classProvider.setActiveModuleFilter('all'),
+                                      icon: const Icon(Icons.refresh_rounded, size: 16),
+                                      label: const Text('Tampilkan Semua'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : RefreshIndicator(
+                              onRefresh: _loadMeetings,
+                              child: ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                                itemCount: filteredMeetings.length,
+                                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                                itemBuilder: (context, index) {
+                                  final meeting = filteredMeetings[index];
+                                  return _buildMeetingCard(meeting, isStaff);
+                                },
+                              ),
+                            ),
         ),
       ],
+    );
+  }
+
+  Widget _buildModuleFilterBar(ClassProvider classProvider) {
+    final activeFilter = classProvider.activeModuleFilter;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const ClampingScrollPhysics(),
+        child: Row(
+          children: [
+            ChoiceChip(
+              label: const Text('Semua'),
+              selected: activeFilter == 'all',
+              onSelected: (_) => classProvider.setActiveModuleFilter('all'),
+            ),
+            const SizedBox(width: 8),
+            ChoiceChip(
+              label: const Text('Pretest'),
+              selected: activeFilter == 'pretest',
+              onSelected: (_) => classProvider.setActiveModuleFilter('pretest'),
+            ),
+            const SizedBox(width: 8),
+            ChoiceChip(
+              label: const Text('Materi'),
+              selected: activeFilter == 'materi',
+              onSelected: (_) => classProvider.setActiveModuleFilter('materi'),
+            ),
+            const SizedBox(width: 8),
+            ChoiceChip(
+              label: const Text('Video'),
+              selected: activeFilter == 'video',
+              onSelected: (_) => classProvider.setActiveModuleFilter('video'),
+            ),
+            const SizedBox(width: 8),
+            ChoiceChip(
+              label: const Text('Posttest'),
+              selected: activeFilter == 'posttest',
+              onSelected: (_) => classProvider.setActiveModuleFilter('posttest'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

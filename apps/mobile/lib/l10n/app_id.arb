@@ -1870,8 +1870,8 @@
   "navMaterials": "Materi",
   "@navMaterials": { "description": "Label tab navigasi materi" },
 
-  "navAiTutor": "AI Tutor",
-  "@navAiTutor": { "description": "Label tab navigasi AI Tutor" },
+  "navAiTutor": "Hutao-AI",
+  "@navAiTutor": { "description": "Label tab navigasi Hutao-AI" },
 
   "navDiscussion": "Diskusi",
   "@navDiscussion": { "description": "Label tab navigasi diskusi" },

@@ -24,9 +24,23 @@ class ClassProvider extends ChangeNotifier {
       List.unmodifiable(_joinedClasses.where((c) => c.isMembershipPending));
   List<Classroom> get allClasses => [..._ownedClasses, ..._joinedClasses];
 
+  /// Daftar kelas aktif yang dapat diakses pengguna (dosen non-arsip & mahasiswa aktif non-arsip)
+  List<Classroom> get availableActiveClasses =>
+      [..._ownedClasses, ...activeJoinedClasses].where((c) => !c.isArchived).toList();
+
   String? get selectedClassId => _selectedClassId;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  String _activeModuleFilter = 'all'; // 'all' | 'pretest' | 'materi' | 'video' | 'posttest'
+  String get activeModuleFilter => _activeModuleFilter;
+
+  void setActiveModuleFilter(String filter) {
+    if (_activeModuleFilter != filter) {
+      _activeModuleFilter = filter;
+      notifyListeners();
+    }
+  }
 
   Classroom? get selectedClass {
     if (_selectedClassId == null) return null;
@@ -67,7 +81,7 @@ class ClassProvider extends ChangeNotifier {
       }
 
       // Smart Tab/Selector: Jika user hanya punya 1 kelas aktif yang dapat diakses, pilih otomatis
-      final activeList = [..._ownedClasses, ...activeJoinedClasses].where((c) => !c.isArchived).toList();
+      final activeList = availableActiveClasses;
       if (_selectedClassId == null && activeList.length == 1) {
         _selectedClassId = activeList.first.id;
         await prefs.setString(_prefSelectedClassKey, _selectedClassId!);

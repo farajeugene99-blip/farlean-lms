@@ -1778,7 +1778,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get navMaterials => 'Materi';
 
   @override
-  String get navAiTutor => 'AI Tutor';
+  String get navAiTutor => 'Hutao-AI';
 
   @override
   String get navDiscussion => 'Diskusi';

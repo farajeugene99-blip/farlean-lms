@@ -49,6 +49,18 @@ AuthProvider _createAuth({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  setUp(() {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.platformDispatcher.views.first.physicalSize = const Size(800, 2400);
+    binding.platformDispatcher.views.first.devicePixelRatio = 1.0;
+  });
+
+  tearDown(() {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.platformDispatcher.views.first.resetPhysicalSize();
+    binding.platformDispatcher.views.first.resetDevicePixelRatio();
+  });
+
   final testClass = Classroom(
     id: 'c_dash',
     name: 'Struktur Data Dasar',
@@ -167,7 +179,7 @@ void main() {
 
       expect(find.text('Beranda'), findsOneWidget);
       expect(find.text('Materi'), findsOneWidget);
-      expect(find.text('AI Tutor'), findsOneWidget);
+      expect(find.text('Hutao-AI'), findsOneWidget);
       expect(find.text('Diskusi'), findsOneWidget);
       expect(find.text('Profil'), findsOneWidget);
     });
@@ -178,7 +190,7 @@ void main() {
 
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Materials'), findsOneWidget);
-      expect(find.text('AI Tutor'), findsOneWidget);
+      expect(find.text('Hutao-AI'), findsOneWidget);
       expect(find.text('Discussion'), findsOneWidget);
       expect(find.text('Profile'), findsOneWidget);
     });

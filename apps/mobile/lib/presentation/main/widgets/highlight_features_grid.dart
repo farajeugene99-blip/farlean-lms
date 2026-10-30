@@ -1,0 +1,203 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import '../../../core/config/app_constants.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../services/class_provider.dart';
+
+class HighlightFeaturesGrid extends StatelessWidget {
+  const HighlightFeaturesGrid({super.key});
+
+  void _handleFeatureTapped(BuildContext context, int featureIndex) {
+    final classProvider = context.read<ClassProvider>();
+    final targetClassId = classProvider.selectedClassId ??
+        (classProvider.availableActiveClasses.length == 1
+            ? classProvider.availableActiveClasses.first.id
+            : null);
+
+    // Fitur ke-6: Manual Book (Global, tidak membutuhkan kelas)
+    if (featureIndex == 5) {
+      context.push('/manual-books?classId=SYSTEM');
+      return;
+    }
+
+    // 5 Fitur Pembelajaran terikat kelas
+    if (targetClassId == null || targetClassId.isEmpty || targetClassId == 'default_class') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan bergabung atau pilih kelas aktif terlebih dahulu untuk mengakses fitur pembelajaran ini.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    switch (featureIndex) {
+      case 0: // Pretest
+        classProvider.setActiveModuleFilter('pretest');
+        context.go('${AppConstants.materiRoute}?classId=$targetClassId');
+        break;
+      case 1: // Materi
+        classProvider.setActiveModuleFilter('all');
+        context.go('${AppConstants.materiRoute}?classId=$targetClassId');
+        break;
+      case 2: // Video
+        classProvider.setActiveModuleFilter('video');
+        context.go('${AppConstants.materiRoute}?classId=$targetClassId');
+        break;
+      case 3: // Diskusi
+        context.go('${AppConstants.diskusiRoute}?classId=$targetClassId');
+        break;
+      case 4: // Posttest
+        classProvider.setActiveModuleFilter('posttest');
+        context.go('${AppConstants.materiRoute}?classId=$targetClassId');
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final features = [
+      _FeatureItem(
+        title: 'Pretest',
+        subtitle: 'Uji Awal',
+        icon: Icons.quiz_outlined,
+        color: AppTheme.secondary,
+      ),
+      _FeatureItem(
+        title: 'Materi',
+        subtitle: 'Bacaan Modul',
+        icon: Icons.menu_book_rounded,
+        color: AppTheme.primary,
+      ),
+      _FeatureItem(
+        title: 'Video',
+        subtitle: 'Media Visual',
+        icon: Icons.play_circle_outline_rounded,
+        color: const Color(0xFFEF4444),
+      ),
+      _FeatureItem(
+        title: 'Diskusi',
+        subtitle: 'Forum Kelas',
+        icon: Icons.forum_rounded,
+        color: const Color(0xFF0D9488),
+      ),
+      _FeatureItem(
+        title: 'Posttest',
+        subtitle: 'Evaluasi Akhir',
+        icon: Icons.assignment_turned_in_rounded,
+        color: const Color(0xFF7C3AED),
+      ),
+      _FeatureItem(
+        title: 'Buku Panduan',
+        subtitle: 'Manual Book',
+        icon: Icons.auto_stories_rounded,
+        color: const Color(0xFFD97706),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.stars_rounded, color: AppTheme.primary, size: 20),
+            const SizedBox(width: 8),
+            Text(
+              'Fitur Sorotan',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: features.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.15,
+          ),
+          itemBuilder: (ctx, index) {
+            final f = features[index];
+            return _buildFeatureCard(context, f, index);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFeatureCard(BuildContext context, _FeatureItem item, int index) {
+    return Card(
+      elevation: 0.5,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: context.borderColor),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _handleFeatureTapped(context, index),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: item.color.withAlpha(20),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  item.icon,
+                  size: 20,
+                  color: item.color,
+                ),
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  item.title,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 1),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  item.subtitle,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    color: context.textSecondaryColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeatureItem {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+
+  const _FeatureItem({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+  });
+}

@@ -42,7 +42,7 @@ class AiTutorScreen extends StatefulWidget {
   State<AiTutorScreen> createState() => _AiTutorScreenState();
 }
 
-class _AiTutorScreenState extends State<AiTutorScreen> {
+class _AiTutorScreenState extends State<AiTutorScreen> with AutomaticKeepAliveClientMixin {
   late final AiService _aiService;
   final TextEditingController _promptController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -52,6 +52,9 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
   int? _remainingBurst;
   int? _remainingDaily;
   bool _contextDismissed = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -159,6 +162,7 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(

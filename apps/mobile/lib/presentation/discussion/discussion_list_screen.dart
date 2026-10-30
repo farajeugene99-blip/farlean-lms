@@ -26,7 +26,7 @@ class DiscussionListScreen extends StatefulWidget {
   State<DiscussionListScreen> createState() => _DiscussionListScreenState();
 }
 
-class _DiscussionListScreenState extends State<DiscussionListScreen> {
+class _DiscussionListScreenState extends State<DiscussionListScreen> with AutomaticKeepAliveClientMixin {
   late final DiscussionRepository _discussionRepository;
   List<Discussion> _discussions = [];
   Map<String, DateTime> _readTimes = {};
@@ -34,6 +34,10 @@ class _DiscussionListScreenState extends State<DiscussionListScreen> {
   String? _errorMessage;
   int _selectedFilterIndex = 0; // 0: Semua, 1: Belum Dibalas, 2: Belum Dibaca
   int _discussionsGen = 0;
+  String? _currentClassId;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -272,7 +276,18 @@ class _DiscussionListScreenState extends State<DiscussionListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l10n = AppLocalizations.of(context);
+    final effectiveClassId = _getEffectiveClassId();
+
+    if (_currentClassId != null && _currentClassId != effectiveClassId) {
+      _currentClassId = effectiveClassId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _loadDiscussions();
+      });
+    } else {
+      _currentClassId = effectiveClassId;
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -420,6 +435,7 @@ class _DiscussionListScreenState extends State<DiscussionListScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
+        physics: const ClampingScrollPhysics(),
         child: Row(
           children: [
             ChoiceChip(

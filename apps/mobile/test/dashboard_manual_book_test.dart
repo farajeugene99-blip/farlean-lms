@@ -76,7 +76,7 @@ void main() {
     });
 
     testWidgets('1. DashboardScreen merender Kartu Buku Panduan LMS dengan badge Admin untuk Admin', (tester) async {
-      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.physicalSize = const Size(800, 2000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 

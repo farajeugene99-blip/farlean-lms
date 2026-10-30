@@ -10,10 +10,15 @@ import '../../models/classroom.dart';
 import '../../repositories/meeting_repository.dart';
 import '../../services/auth_provider.dart';
 import '../../services/class_provider.dart';
+import '../../services/dashboard_stats_service.dart';
 import '../common/app_logo.dart';
 import '../common/loading_indicator.dart';
 import 'dashboard_profile_error_localization.dart';
 import 'main_shell.dart';
+import 'widgets/active_class_switcher.dart';
+import 'widgets/highlight_features_grid.dart';
+import 'widgets/learning_progress_card.dart';
+import 'widgets/upcoming_deadline_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -22,8 +27,11 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAliveClientMixin {
   late final MeetingRepository _meetingRepository;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -150,6 +158,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l10n = AppLocalizations.of(context);
     final authProvider = context.watch<AuthProvider>();
 
@@ -267,11 +276,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
           : (classProvider.errorMessage != null && classProvider.allClasses.isEmpty)
               ? _buildClassErrorView(context, classProvider)
               : RefreshIndicator(
-                  onRefresh: () => classProvider.loadClasses(),
+                  onRefresh: () async {
+                    DashboardStatsService.clearCache();
+                    await classProvider.loadClasses();
+                  },
                   child: ListView(
+                    cacheExtent: 3000,
                     padding: const EdgeInsets.all(16),
                     children: [
-                      // Welcome Banner Card
+                      // 1. Active Class Switcher (Opsi A)
+                      const ActiveClassSwitcher(),
+
+                      // 2. Statistik Pembelajaran Berdasarkan Role
+                      const LearningProgressCard(),
+
+                      // 3. Notifikasi Deadline Terdekat
+                      const UpcomingDeadlineCard(),
+
+                      // 4. Grid Enam Fitur Sorotan
+                      const HighlightFeaturesGrid(),
+                      const SizedBox(height: 16),
+
+                      // 5. Welcome Banner Card
                       _buildWelcomeCard(context, classProvider),
                       if (authProvider.isRoleOutOfSync) ...[
                         const SizedBox(height: 12),

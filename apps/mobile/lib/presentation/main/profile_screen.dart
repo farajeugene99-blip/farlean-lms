@@ -34,13 +34,16 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveClientMixin {
   late final UserRepository _userRepository;
   late final AttemptRepository _attemptRepository;
   late final CacheManagementService _cacheManagementService;
   String? _nimNip;
   bool _isLoadingIdentity = false;
   bool _isLoggingOut = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -650,6 +653,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l10n = AppLocalizations.of(context);
     final authProvider = context.watch<AuthProvider>();
     final firebaseUser = authProvider.firebaseUser;

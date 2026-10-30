@@ -1783,7 +1783,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navMaterials => 'Materials';
 
   @override
-  String get navAiTutor => 'AI Tutor';
+  String get navAiTutor => 'Hutao-AI';
 
   @override
   String get navDiscussion => 'Discussion';
