@@ -3044,10 +3044,10 @@ abstract class AppLocalizations {
   /// **'Materi'**
   String get navMaterials;
 
-  /// Label tab navigasi AI Tutor
+  /// Label tab navigasi Hutao-AI
   ///
   /// In id, this message translates to:
-  /// **'AI Tutor'**
+  /// **'Hutao-AI'**
   String get navAiTutor;
 
   /// Label tab navigasi diskusi

@@ -15,13 +15,7 @@ class HighlightFeaturesGrid extends StatelessWidget {
             ? classProvider.availableActiveClasses.first.id
             : null);
 
-    // Fitur ke-6: Manual Book (Global, tidak membutuhkan kelas)
-    if (featureIndex == 5) {
-      context.push('/manual-books?classId=SYSTEM');
-      return;
-    }
-
-    // 5 Fitur Pembelajaran terikat kelas
+    // Semua 6 Fitur Pembelajaran terikat kelas aktif
     if (targetClassId == null || targetClassId.isEmpty || targetClassId == 'default_class') {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -45,12 +39,16 @@ class HighlightFeaturesGrid extends StatelessWidget {
         classProvider.setActiveModuleFilter('video');
         context.go('${AppConstants.materiRoute}?classId=$targetClassId');
         break;
-      case 3: // Diskusi
-        context.go('${AppConstants.diskusiRoute}?classId=$targetClassId');
+      case 3: // Tugas
+        classProvider.setActiveModuleFilter('assignment');
+        context.go('${AppConstants.materiRoute}?classId=$targetClassId');
         break;
       case 4: // Posttest
         classProvider.setActiveModuleFilter('posttest');
         context.go('${AppConstants.materiRoute}?classId=$targetClassId');
+        break;
+      case 5: // Diskusi
+        context.go('${AppConstants.diskusiRoute}?classId=$targetClassId');
         break;
     }
   }
@@ -72,15 +70,15 @@ class HighlightFeaturesGrid extends StatelessWidget {
       ),
       _FeatureItem(
         title: 'Video',
-        subtitle: 'Media Visual',
+        subtitle: 'Media Belajar',
         icon: Icons.play_circle_outline_rounded,
         color: const Color(0xFFEF4444),
       ),
       _FeatureItem(
-        title: 'Diskusi',
-        subtitle: 'Forum Kelas',
-        icon: Icons.forum_rounded,
-        color: const Color(0xFF0D9488),
+        title: 'Tugas',
+        subtitle: 'Tugas Kelas',
+        icon: Icons.task_alt_rounded,
+        color: const Color(0xFF0284C7),
       ),
       _FeatureItem(
         title: 'Posttest',
@@ -89,10 +87,10 @@ class HighlightFeaturesGrid extends StatelessWidget {
         color: const Color(0xFF7C3AED),
       ),
       _FeatureItem(
-        title: 'Buku Panduan',
-        subtitle: 'Manual Book',
-        icon: Icons.auto_stories_rounded,
-        color: const Color(0xFFD97706),
+        title: 'Diskusi',
+        subtitle: 'Forum Kelas',
+        icon: Icons.forum_rounded,
+        color: const Color(0xFF0D9488),
       ),
     ];
 

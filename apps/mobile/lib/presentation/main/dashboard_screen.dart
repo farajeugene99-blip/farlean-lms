@@ -252,11 +252,6 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.menu_book_rounded),
-            tooltip: l10n.dashboardManualBookTitle,
-            onPressed: () => context.push('/manual-books?classId=SYSTEM'),
-          ),
           if (isStaff)
             IconButton(
               icon: const Icon(Icons.add_business_rounded),
@@ -297,7 +292,11 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
                       const HighlightFeaturesGrid(),
                       const SizedBox(height: 16),
 
-                      // 5. Welcome Banner Card
+                      // 5. Bantuan & Panduan (Buku Panduan LMS)
+                      _buildManualBookCard(context),
+                      const SizedBox(height: 16),
+
+                      // 6. Welcome Banner Card
                       _buildWelcomeCard(context, classProvider),
                       if (authProvider.isRoleOutOfSync) ...[
                         const SizedBox(height: 12),
@@ -344,9 +343,6 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
                           ...classProvider.joinedClasses.map((c) => _buildClassCard(context, c, isOwner: false)),
                         const SizedBox(height: 24),
                       ],
-
-                      // Manual Book Card (Fitur A)
-                      _buildManualBookCard(context),
                     ],
                   ),
                 ),
@@ -437,53 +433,57 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
     final authProvider = context.watch<AuthProvider>();
     final isAdmin = RoleGuard.canAccessAdmin(authProvider.appUser);
 
-    return Card(
-      elevation: 0.5,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: context.borderColor),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push('/manual-books?classId=SYSTEM'),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppTheme.secondary.withAlpha(25),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.menu_book_rounded,
-                  color: AppTheme.secondary,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.help_outline_rounded, color: AppTheme.secondary, size: 18),
+            const SizedBox(width: 8),
+            Text(
+              'Bantuan & Panduan',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Card(
+          elevation: 0.5,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: context.borderColor),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => context.push('/manual-books?classId=SYSTEM'),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppTheme.secondary.withAlpha(25),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.menu_book_rounded,
+                      color: AppTheme.secondary,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Flexible(
-                          child: Text(
-                            l10n.dashboardManualBookTitle,
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
                         if (isAdmin) ...[
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            margin: const EdgeInsets.only(bottom: 4),
                             decoration: BoxDecoration(
                               color: AppTheme.primary.withAlpha(20),
                               borderRadius: BorderRadius.circular(4),
@@ -491,38 +491,47 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
                             child: Text(
                               l10n.dashboardManualBookAdminBadge,
                               style: const TextStyle(
-                                fontSize: 10,
+                                fontSize: 9.5,
                                 fontWeight: FontWeight.bold,
                                 color: AppTheme.primary,
                               ),
                             ),
                           ),
                         ],
+                        Text(
+                          l10n.dashboardManualBookTitle,
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          l10n.dashboardManualBookDesc,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: context.textSecondaryColor,
+                            height: 1.25,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.dashboardManualBookDesc,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: context.textSecondaryColor,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: context.textSecondaryColor,
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 14,
-                color: context.textSecondaryColor,
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 

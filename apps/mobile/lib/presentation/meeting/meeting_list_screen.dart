@@ -298,12 +298,33 @@ class _MeetingListScreenState extends State<MeetingListScreen> with AutomaticKee
           return m.materiId != null && m.materiId!.isNotEmpty;
         case 'video':
           return m.videoId != null && m.videoId!.isNotEmpty;
+        case 'assignment':
+        case 'tugas':
+          return m.assignmentId != null && m.assignmentId!.isNotEmpty;
         case 'posttest':
           return m.posttestId != null && m.posttestId!.isNotEmpty;
         default:
           return true;
       }
     }).toList();
+
+    String filterLabel(String filter) {
+      switch (filter) {
+        case 'pretest':
+          return 'Pretest';
+        case 'materi':
+          return 'Materi';
+        case 'video':
+          return 'Video';
+        case 'assignment':
+        case 'tugas':
+          return 'Tugas';
+        case 'posttest':
+          return 'Posttest';
+        default:
+          return filter;
+      }
+    }
 
     return Column(
       children: [
@@ -332,7 +353,7 @@ class _MeetingListScreenState extends State<MeetingListScreen> with AutomaticKee
                                     ),
                                     const SizedBox(height: 12),
                                     Text(
-                                      'Tidak ada pertemuan dengan modul $activeFilter',
+                                      'Tidak ada pertemuan dengan modul ${filterLabel(activeFilter)}',
                                       style: TextStyle(
                                         color: context.textSecondaryColor,
                                         fontWeight: FontWeight.w500,
@@ -397,6 +418,12 @@ class _MeetingListScreenState extends State<MeetingListScreen> with AutomaticKee
               label: const Text('Video'),
               selected: activeFilter == 'video',
               onSelected: (_) => classProvider.setActiveModuleFilter('video'),
+            ),
+            const SizedBox(width: 8),
+            ChoiceChip(
+              label: const Text('Tugas'),
+              selected: activeFilter == 'assignment' || activeFilter == 'tugas',
+              onSelected: (_) => classProvider.setActiveModuleFilter('assignment'),
             ),
             const SizedBox(width: 8),
             ChoiceChip(

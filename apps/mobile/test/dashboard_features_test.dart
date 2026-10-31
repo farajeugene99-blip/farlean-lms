@@ -302,9 +302,9 @@ void main() {
       expect(find.text('Pretest'), findsOneWidget);
       expect(find.text('Materi'), findsOneWidget);
       expect(find.text('Video'), findsOneWidget);
-      expect(find.text('Diskusi'), findsOneWidget);
+      expect(find.text('Tugas'), findsOneWidget);
       expect(find.text('Posttest'), findsOneWidget);
-      expect(find.text('Buku Panduan'), findsOneWidget);
+      expect(find.text('Diskusi'), findsOneWidget);
     });
 
     testWidgets('2. Fitur pembelajaran terikat kelas menampilkan snackbar jika belum memilih kelas', (tester) async {
