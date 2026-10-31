@@ -279,32 +279,24 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
                     cacheExtent: 3000,
                     padding: const EdgeInsets.all(16),
                     children: [
-                      // 1. Active Class Switcher (Opsi A)
+                      // 1. Sapaan Awal (Greeting Header Minimalis & Personal)
+                      _buildGreetingHeader(context, authProvider),
+                      if (authProvider.isRoleOutOfSync) ...[
+                        const SizedBox(height: 8),
+                        _buildSyncWarningBanner(context, authProvider),
+                        const SizedBox(height: 12),
+                      ],
+
+                      // 2. Kelas Aktif & Ringkasan Pembelajaran
                       const ActiveClassSwitcher(),
-
-                      // 2. Statistik Pembelajaran Berdasarkan Role
                       const LearningProgressCard(),
-
-                      // 3. Notifikasi Deadline Terdekat
                       const UpcomingDeadlineCard(),
 
-                      // 4. Grid Enam Fitur Sorotan
+                      // 3. Grid Enam Fitur Sorotan
                       const HighlightFeaturesGrid(),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
 
-                      // 5. Bantuan & Panduan (Buku Panduan LMS)
-                      _buildManualBookCard(context),
-                      const SizedBox(height: 16),
-
-                      // 6. Welcome Banner Card
-                      _buildWelcomeCard(context, classProvider),
-                      if (authProvider.isRoleOutOfSync) ...[
-                        const SizedBox(height: 12),
-                        _buildSyncWarningBanner(context, authProvider),
-                      ],
-                      const SizedBox(height: 20),
-
-                      // Section: Kelas yang Dikelola (Dosen / Pengajar)
+                      // 4. Section: Kelas yang Dikelola (Dosen / Pengajar)
                       if (isStaff) ...[
                         Text(
                           l10n.dashboardManagedClassesSection,
@@ -343,6 +335,10 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
                           ...classProvider.joinedClasses.map((c) => _buildClassCard(context, c, isOwner: false)),
                         const SizedBox(height: 24),
                       ],
+
+                      // 5. Bantuan & Panduan (Buku Panduan LMS)
+                      _buildManualBookCard(context),
+                      const SizedBox(height: 16),
                     ],
                   ),
                 ),
@@ -385,45 +381,54 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
     );
   }
 
-  Widget _buildWelcomeCard(BuildContext context, ClassProvider classProvider) {
+  Widget _buildGreetingHeader(BuildContext context, AuthProvider authProvider) {
     final l10n = AppLocalizations.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primary.withAlpha(25),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    l10n.dashboardWelcomeBadge,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.primary,
-                    ),
-                  ),
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+    final isStaff = RoleGuard.isStaff(authProvider.appUser);
+    final rawName = authProvider.appUser?.name.trim() ??
+        authProvider.firebaseUser?.displayName?.trim() ??
+        '';
+    final firstName = rawName.isNotEmpty ? rawName.split(' ').first : '';
+    final greetingTitle = firstName.isNotEmpty ? 'Halo, $firstName 👋' : 'Halo 👋';
+    final subtitleMotivasi = isEn
+        ? (isStaff
+            ? 'Manage your classes and monitor learning progress today.'
+            : 'What would you like to learn today?')
+        : (isStaff
+            ? 'Kelola kelas dan pantau progres pembelajaran hari ini.'
+            : 'Mau belajar apa hari ini?');
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 4, 2, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            greetingTitle,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                  color: context.textPrimaryColor,
                 ),
-              ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.dashboardWelcomeTitle,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: context.textPrimaryColor,
             ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.dashboardWelcomeTitle,
-              style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitleMotivasi,
+            style: TextStyle(
+              fontSize: 12,
+              color: context.textSecondaryColor,
             ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.dashboardWelcomeBody,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
