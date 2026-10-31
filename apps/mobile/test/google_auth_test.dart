@@ -213,6 +213,7 @@ void main() {
       expect(find.byType(GoogleLogo), findsOneWidget);
       expect(find.text('atau'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Daftar dengan Google'));
       await tester.tap(find.text('Daftar dengan Google'));
       await tester.pump();
 

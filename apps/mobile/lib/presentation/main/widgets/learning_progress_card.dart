@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/auth/role_guard.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../l10n/generated/app_localizations.dart';
 import '../../../services/auth_provider.dart';
 import '../../../services/class_provider.dart';
 import '../../../services/dashboard_stats_service.dart';
@@ -252,13 +251,16 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
               children: [
                 const Icon(Icons.analytics_rounded, color: AppTheme.primary, size: 20),
                 const SizedBox(width: 8),
-                Text(
-                  'Ringkasan Kelas',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                Expanded(
+                  child: Text(
+                    'Ringkasan Kelas',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(

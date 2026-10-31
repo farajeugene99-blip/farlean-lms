@@ -4,14 +4,6 @@ import 'package:provider/provider.dart';
 import '../../core/config/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../../services/class_provider.dart';
-
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
-import '../../core/config/app_constants.dart';
-import '../../core/theme/app_theme.dart';
-import '../../l10n/generated/app_localizations.dart';
 import '../../services/auth_provider.dart';
 import '../../services/class_provider.dart';
 import '../ai/ai_tutor_screen.dart';

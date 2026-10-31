@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../l10n/generated/app_localizations.dart';
 import '../../../models/classroom.dart';
 import '../../../services/class_provider.dart';
 import '../main_shell.dart';
@@ -17,7 +16,6 @@ class ActiveClassSwitcher extends StatelessWidget {
   });
 
   void _showClassPickerDialog(BuildContext context, ClassProvider classProvider, List<Classroom> classes) {
-    final l10n = AppLocalizations.of(context);
     final selectedId = classProvider.selectedClassId;
 
     showModalBottomSheet<void>(
@@ -117,7 +115,6 @@ class ActiveClassSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final classProvider = context.watch<ClassProvider>();
     final activeClasses = classProvider.availableActiveClasses;
 

@@ -234,7 +234,7 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: _deadlines.length,
-              separatorBuilder: (_, __) => const Divider(height: 14),
+              separatorBuilder: (_, _) => const Divider(height: 14),
               itemBuilder: (ctx, index) {
                 final item = _deadlines[index];
                 Color badgeColor;

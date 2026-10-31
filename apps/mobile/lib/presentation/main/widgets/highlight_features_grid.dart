@@ -70,13 +70,13 @@ class HighlightFeaturesGrid extends StatelessWidget {
       ),
       _FeatureItem(
         title: 'Video',
-        subtitle: 'Media Belajar',
+        subtitle: 'Media Pembelajaran',
         icon: Icons.play_circle_outline_rounded,
         color: const Color(0xFFEF4444),
       ),
       _FeatureItem(
         title: 'Tugas',
-        subtitle: 'Tugas Kelas',
+        subtitle: 'Pengumpulan Tugas',
         icon: Icons.task_alt_rounded,
         color: const Color(0xFF0284C7),
       ),
@@ -118,7 +118,7 @@ class HighlightFeaturesGrid extends StatelessWidget {
             crossAxisCount: 3,
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.15,
+            childAspectRatio: 0.95,
           ),
           itemBuilder: (ctx, index) {
             final f = features[index];
@@ -140,12 +140,12 @@ class HighlightFeaturesGrid extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         onTap: () => _handleFeatureTapped(context, index),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
                   color: item.color.withAlpha(20),
                   shape: BoxShape.circle,
@@ -156,7 +156,7 @@ class HighlightFeaturesGrid extends StatelessWidget {
                   color: item.color,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(

@@ -207,6 +207,7 @@ void main() {
       final authProvider = _createStaffAuth('teacher_01');
       final classRepo = _MockClassRepo(mockClass: testClass);
       final classProvider = ClassProvider(classRepository: classRepo);
+      await classProvider.loadClasses();
 
       await tester.pumpWidget(
         _wrapWithApp(
@@ -218,6 +219,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+        find.text('Kelola Kelas'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Kelola Kelas'), findsOneWidget);
       expect(find.text('PPB2026'), findsOneWidget);
     });
@@ -230,6 +236,7 @@ void main() {
       final authProvider = _createStaffAuth('teacher_01');
       final classRepo = _MockClassRepo(mockClass: testClass);
       final classProvider = ClassProvider(classRepository: classRepo);
+      await classProvider.loadClasses();
 
       await tester.pumpWidget(
         _wrapWithApp(
@@ -241,6 +248,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+        find.text('Kelola Kelas'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Kelola Kelas'), findsOneWidget);
       expect(find.text('PPB2026'), findsOneWidget);
     });

@@ -114,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const AppLogo(size: 56),
+                  const Center(child: AppLogo(size: 56)),
                   const SizedBox(height: 16),
                   Text(
                     l10n.authLoginTitle,
