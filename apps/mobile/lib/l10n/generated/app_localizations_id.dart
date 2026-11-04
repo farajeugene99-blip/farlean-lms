@@ -1305,6 +1305,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get classTabGrades => 'Rekap Nilai';
 
   @override
+  String get classTabAttendance => 'Absensi';
+
+  @override
   String get classTabMembers => 'Anggota Kelas';
 
   @override

@@ -134,6 +134,8 @@ void main() {
       expect(find.text('NIM: -'), findsNothing);
       expect(find.text('NIM: null'), findsNothing);
       // Peserta UMUM tidak menampilkan identitas
+      await tester.drag(find.byType(ListView).last, const Offset(0, -200));
+      await tester.pumpAndSettle();
       expect(find.textContaining('Peserta Umum'), findsOneWidget);
       expect(find.textContaining('NIM: Peserta Umum'), findsNothing);
       expect(find.textContaining('NIP: Peserta Umum'), findsNothing);

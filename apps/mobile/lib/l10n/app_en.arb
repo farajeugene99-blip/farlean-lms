@@ -412,6 +412,7 @@
   "classMeetingCount": "{count, plural, =1{•  1 Meeting} other{•  {count} Meetings}}",
   "classTabMeetings": "Meetings",
   "classTabGrades": "Gradebook",
+  "classTabAttendance": "Attendance",
   "classTabMembers": "Class Members",
   "classEmptyMeetingOwnerDesc": "Create a new meeting to start adding materials, pretests, and learning videos.",
   "classEmptyMeetingStudentDesc": "The instructor has not published any meetings in this class yet.",

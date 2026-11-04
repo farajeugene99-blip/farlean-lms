@@ -2258,6 +2258,12 @@ abstract class AppLocalizations {
   /// **'Rekap Nilai'**
   String get classTabGrades;
 
+  /// Tab absensi pertemuan kelas
+  ///
+  /// In id, this message translates to:
+  /// **'Absensi'**
+  String get classTabAttendance;
+
   /// Tab anggota kelas
   ///
   /// In id, this message translates to:

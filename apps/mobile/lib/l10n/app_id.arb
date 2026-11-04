@@ -1364,6 +1364,9 @@
   "classTabGrades": "Rekap Nilai",
   "@classTabGrades": { "description": "Tab rekap nilai kelas" },
 
+  "classTabAttendance": "Absensi",
+  "@classTabAttendance": { "description": "Tab absensi pertemuan kelas" },
+
   "classTabMembers": "Anggota Kelas",
   "@classTabMembers": { "description": "Tab anggota kelas" },
 

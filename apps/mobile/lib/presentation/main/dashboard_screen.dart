@@ -276,6 +276,7 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
                     await classProvider.loadClasses();
                   },
                   child: ListView(
+                    // ignore: deprecated_member_use
                     cacheExtent: 3000,
                     padding: const EdgeInsets.all(16),
                     children: [

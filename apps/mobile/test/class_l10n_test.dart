@@ -163,6 +163,7 @@ void main() {
 
       expect(find.text('Pertemuan'), findsOneWidget);
       expect(find.text('Rekap Nilai'), findsOneWidget);
+      expect(find.text('Absensi'), findsOneWidget);
       expect(find.text('Anggota Kelas'), findsOneWidget);
 
       expect(find.text('Tambah Pertemuan'), findsOneWidget);
@@ -179,6 +180,7 @@ void main() {
 
       expect(find.text('Meetings'), findsOneWidget);
       expect(find.text('Gradebook'), findsOneWidget);
+      expect(find.text('Attendance'), findsOneWidget);
       expect(find.text('Class Members'), findsOneWidget);
 
       expect(find.text('Add Meeting'), findsOneWidget);

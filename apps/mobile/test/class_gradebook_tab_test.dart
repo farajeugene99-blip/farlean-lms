@@ -103,7 +103,7 @@ void main() {
       ];
     });
 
-    testWidgets('1. Tab Bar meletakkan Rekap Nilai di tengah antara Pertemuan dan Anggota Kelas', (tester) async {
+    testWidgets('1. Tab Bar meletakkan Rekap Nilai dan Absensi di antara Pertemuan dan Anggota Kelas', (tester) async {
       final fakeUser = FakeUser(uid: 'teacher_01', email: 'dosen@dosen.farlean.edu');
       final mockAuth = MockAuthService(
         mockCurrentUser: fakeUser,
@@ -144,12 +144,13 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Verifikasi urutan ketiga tab persis: Pertemuan, Rekap Nilai, Anggota Kelas
+      // Verifikasi urutan keempat tab persis: Pertemuan, Rekap Nilai, Absensi, Anggota Kelas
       final tabFinder = find.byType(Tab);
-      expect(tabFinder, findsNWidgets(3));
+      expect(tabFinder, findsNWidgets(4));
       expect(find.descendant(of: tabFinder.at(0), matching: find.text('Pertemuan')), findsOneWidget);
       expect(find.descendant(of: tabFinder.at(1), matching: find.text('Rekap Nilai')), findsOneWidget);
-      expect(find.descendant(of: tabFinder.at(2), matching: find.text('Anggota Kelas')), findsOneWidget);
+      expect(find.descendant(of: tabFinder.at(2), matching: find.text('Absensi')), findsOneWidget);
+      expect(find.descendant(of: tabFinder.at(3), matching: find.text('Anggota Kelas')), findsOneWidget);
     });
 
     testWidgets('2. Dosen dapat melihat rekap nilai dengan KPI summary dan skor mahasiswa', (tester) async {

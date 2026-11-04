@@ -1306,6 +1306,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get classTabGrades => 'Gradebook';
 
   @override
+  String get classTabAttendance => 'Attendance';
+
+  @override
   String get classTabMembers => 'Class Members';
 
   @override

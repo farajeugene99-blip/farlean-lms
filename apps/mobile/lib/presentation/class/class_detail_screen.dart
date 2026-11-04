@@ -15,6 +15,7 @@ import '../../models/classroom.dart';
 import '../../models/content_status.dart';
 import '../../models/meeting.dart';
 import '../../repositories/assignment_repository.dart';
+import '../../repositories/attendance_repository.dart';
 import '../../repositories/class_repository.dart';
 import '../../repositories/group_repository.dart';
 import '../../repositories/meeting_repository.dart';
@@ -25,6 +26,7 @@ import '../common/loading_indicator.dart';
 import '../meeting/create_meeting_dialog.dart';
 import 'create_assignment_dialog.dart';
 import 'group_form_dialog.dart';
+import 'widgets/class_attendance_tab.dart';
 
 class ClassDetailScreen extends StatefulWidget {
   final String classId;
@@ -32,6 +34,7 @@ class ClassDetailScreen extends StatefulWidget {
   final MeetingRepository? meetingRepository;
   final GroupRepository? groupRepository;
   final AssignmentRepository? assignmentRepository;
+  final AttendanceRepository? attendanceRepository;
 
   const ClassDetailScreen({
     super.key,
@@ -40,6 +43,7 @@ class ClassDetailScreen extends StatefulWidget {
     this.meetingRepository,
     this.groupRepository,
     this.assignmentRepository,
+    this.attendanceRepository,
   });
 
   @override
@@ -52,7 +56,11 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
   late final MeetingRepository _meetingRepository;
   late final GroupRepository _groupRepository;
   late final AssignmentRepository _assignmentRepository;
+  late final AttendanceRepository _attendanceRepository;
   late final TabController _tabController;
+
+  final TextEditingController _memberSearchController = TextEditingController();
+  String _memberSearchQuery = '';
 
   Classroom? _classroom;
   List<Meeting> _meetings = [];
@@ -80,14 +88,28 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
     _meetingRepository = widget.meetingRepository ?? MeetingRepository();
     _groupRepository = widget.groupRepository ?? GroupRepository();
     _assignmentRepository = widget.assignmentRepository ?? AssignmentRepository();
-    _tabController = TabController(length: 3, vsync: this);
+    _attendanceRepository = widget.attendanceRepository ?? AttendanceRepository();
+    _tabController = TabController(length: 4, vsync: this);
     _loadAllData();
   }
 
   @override
   void dispose() {
+    _memberSearchController.dispose();
     _tabController.dispose();
     super.dispose();
+  }
+
+  String? _getTeacherName(Classroom classroom) {
+    if (_members.isEmpty) return null;
+    final teacher = _members.cast<ClassMember?>().firstWhere(
+      (m) => m?.uid == classroom.teacherId,
+      orElse: () => _members.cast<ClassMember?>().firstWhere(
+        (m) => m?.accountType == AccountType.dosen,
+        orElse: () => null,
+      ),
+    );
+    return teacher?.displayName;
   }
 
   Future<void> _loadAllData({bool isSoftRefresh = false}) async {
@@ -441,7 +463,11 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(classroom.name),
+        title: Text(
+          classroom.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           if (isOwner && classroom.isActive)
             IconButton(
@@ -472,119 +498,160 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
               foregroundColor: Colors.white,
             )
           : null,
-      body: Column(
-        children: [
-          // Header Card
-          Container(
-            padding: const EdgeInsets.all(16),
-            color: context.surfaceColor,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        classroom.name,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                    _buildStatusBadge(classroom.status),
-                  ],
-                ),
-                if (classroom.description.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    classroom.description,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        Clipboard.setData(ClipboardData(text: classroom.code));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(l10n.classCodeCopied(classroom.code)),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      },
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primary.withAlpha(20),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppTheme.primary.withAlpha(40)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.key_rounded, size: 14, color: AppTheme.primary),
-                            const SizedBox(width: 6),
-                            Text(
-                              classroom.code,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primary,
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.copy_rounded, size: 14, color: AppTheme.primary),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          l10n.classMemberCount(_members.length),
-                          style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
-                        ),
-                        Text(
-                          l10n.classMeetingCount(_meetings.length),
-                          style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
+      body: NestedScrollView(
+        headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
+          return [
+            SliverToBoxAdapter(
+              child: _buildHeaderCard(classroom, isStaff, isOwner, l10n),
             ),
-          ),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _SliverTabBarDelegate(
+                TabBar(
+                  controller: _tabController,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  tabs: [
+                    Tab(icon: const Icon(Icons.calendar_month_rounded), text: l10n.classTabMeetings),
+                    Tab(icon: const Icon(Icons.analytics_outlined), text: l10n.classTabGrades),
+                    Tab(icon: const Icon(Icons.how_to_reg_rounded), text: l10n.classTabAttendance),
+                    Tab(icon: const Icon(Icons.people_alt_rounded), text: l10n.classTabMembers),
+                  ],
+                ),
+                backgroundColor: context.surfaceColor,
+              ),
+            ),
+          ];
+        },
+        body: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildMeetingsTab(isOwner),
+            _buildGradebookTab(isOwner, isStaff),
+            ClassAttendanceTab(
+              classroom: classroom,
+              meetings: _meetings,
+              members: _members,
+              isOwner: isOwner,
+              isStaff: isStaff,
+              currentUid: authProvider.firebaseUser?.uid ?? '',
+              attendanceRepository: _attendanceRepository,
+            ),
+            _buildMembersTab(isOwner, isStaff),
+          ],
+        ),
+      ),
+    );
+  }
 
-          // Tab Bar
-          TabBar(
-            controller: _tabController,
-            tabs: [
-              Tab(icon: const Icon(Icons.calendar_month_rounded), text: l10n.classTabMeetings),
-              Tab(icon: const Icon(Icons.analytics_outlined), text: l10n.classTabGrades),
-              Tab(icon: const Icon(Icons.people_alt_rounded), text: l10n.classTabMembers),
+  Widget _buildHeaderCard(Classroom classroom, bool isStaff, bool isOwner, AppLocalizations l10n) {
+    final teacherName = _getTeacherName(classroom);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      color: context.surfaceColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  classroom.name,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              _buildStatusBadge(classroom.status),
             ],
           ),
-
-          // Tab View
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
+          if (teacherName != null && teacherName.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Row(
               children: [
-                _buildMeetingsTab(isOwner),
-                _buildGradebookTab(isOwner, isStaff),
-                _buildMembersTab(isOwner, isStaff),
+                const Icon(Icons.school_outlined, size: 16, color: AppTheme.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Dosen: $teacherName',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: context.textSecondaryColor,
+                        ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
+          ],
+          if (classroom.description.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              classroom.description,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              InkWell(
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: classroom.code));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(l10n.classCodeCopied(classroom.code)),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primary.withAlpha(20),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppTheme.primary.withAlpha(40)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.key_rounded, size: 14, color: AppTheme.primary),
+                      const SizedBox(width: 6),
+                      Text(
+                        classroom.code,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primary,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.copy_rounded, size: 14, color: AppTheme.primary),
+                    ],
+                  ),
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    l10n.classMemberCount(_members.length),
+                    style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
+                  ),
+                  Text(
+                    l10n.classMeetingCount(_meetings.length),
+                    style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),
@@ -1737,58 +1804,118 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: _members.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        final member = _members[index];
-        final String identityPrefix;
-        if (member.accountType == AccountType.dosen) {
-          identityPrefix = 'NIP';
-        } else if (member.accountType == AccountType.mahasiswa) {
-          identityPrefix = 'NIM';
-        } else {
-          identityPrefix = '';
-        }
+    final query = _memberSearchQuery.trim().toLowerCase();
+    final filteredMembers = _members.where((member) {
+      if (query.isEmpty) return true;
+      final matchName = member.displayName.toLowerCase().contains(query);
+      final matchNim = member.nim != null && member.nim!.toLowerCase().contains(query);
+      return matchName || matchNim;
+    }).toList();
 
-        final showIdentity = isStaff &&
-            identityPrefix.isNotEmpty &&
-            member.nim != null &&
-            member.nim!.trim().isNotEmpty;
-
-        return ListTile(
-          leading: CircleAvatar(
-            backgroundColor: AppTheme.primary.withAlpha(20),
-            child: Text(
-              member.displayName.isNotEmpty ? member.displayName[0].toUpperCase() : '?',
-              style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: TextField(
+            controller: _memberSearchController,
+            decoration: InputDecoration(
+              hintText: 'Cari anggota berdasarkan nama atau NIM...',
+              hintStyle: TextStyle(fontSize: 13, color: context.textSecondaryColor),
+              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              suffixIcon: _memberSearchQuery.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear_rounded, size: 18),
+                      onPressed: () {
+                        _memberSearchController.clear();
+                        setState(() => _memberSearchQuery = '');
+                      },
+                    )
+                  : null,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: context.borderColor),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: context.borderColor),
+              ),
             ),
+            onChanged: (val) {
+              setState(() => _memberSearchQuery = val);
+            },
           ),
-          title: Text(member.displayName, style: const TextStyle(fontWeight: FontWeight.w500)),
-          subtitle: isStaff
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.classMemberTypeStatus(member.accountType.name, member.status.value)),
-                    if (showIdentity)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
+        ),
+        Expanded(
+          child: filteredMembers.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Text(
+                      'Tidak ada anggota yang cocok dengan pencarian "$_memberSearchQuery".',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  // ignore: deprecated_member_use
+                  cacheExtent: 500,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  itemCount: filteredMembers.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final member = filteredMembers[index];
+                    final String identityPrefix;
+                    if (member.accountType == AccountType.dosen) {
+                      identityPrefix = 'NIP';
+                    } else if (member.accountType == AccountType.mahasiswa) {
+                      identityPrefix = 'NIM';
+                    } else {
+                      identityPrefix = '';
+                    }
+
+                    final showIdentity = isStaff &&
+                        identityPrefix.isNotEmpty &&
+                        member.nim != null &&
+                        member.nim!.trim().isNotEmpty;
+
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: AppTheme.primary.withAlpha(20),
                         child: Text(
-                          '$identityPrefix: ${member.nim}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.primary,
-                          ),
+                          member.displayName.isNotEmpty ? member.displayName[0].toUpperCase() : '?',
+                          style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold),
                         ),
                       ),
-                  ],
-                )
-              : null,
-          trailing: isStaff ? _buildMemberStatusBadge(member.status) : null,
-        );
-      },
+                      title: Text(member.displayName, style: const TextStyle(fontWeight: FontWeight.w500)),
+                      subtitle: isStaff
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(l10n.classMemberTypeStatus(member.accountType.name, member.status.value)),
+                                if (showIdentity)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      '$identityPrefix: ${member.nim}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            )
+                          : null,
+                      trailing: isStaff ? _buildMemberStatusBadge(member.status) : null,
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 
@@ -2232,5 +2359,31 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
         );
       }
     }
+  }
+}
+
+class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
+  final TabBar tabBar;
+  final Color backgroundColor;
+
+  _SliverTabBarDelegate(this.tabBar, {required this.backgroundColor});
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return Container(
+      color: backgroundColor,
+      child: tabBar,
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _SliverTabBarDelegate oldDelegate) {
+    return oldDelegate.tabBar != tabBar || oldDelegate.backgroundColor != backgroundColor;
   }
 }

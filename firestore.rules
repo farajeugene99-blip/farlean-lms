@@ -599,6 +599,51 @@ service cloud.firestore {
     }
 
     // ============================================================================
+    // 14. ATTENDANCE & ATTENDANCE SESSIONS (FITUR ABSENSI PERTEMUAN)
+    // ============================================================================
+    match /attendance/{attendanceId} {
+      // Baca: Mahasiswa pemilik catatan, Guru pengajar kelas, atau Admin
+      // Ditambahkan guard resource == null agar get() dokumen non-eksisten tidak melempar PERMISSION_DENIED
+      allow read: if (resource == null)
+                  || (isVerified() && request.auth.uid == resource.data.student_id)
+                  || (('class_id' in resource.data) && isClassTeacher(resource.data.class_id))
+                  || isAdmin();
+
+      // Penulisan manual langsung dari client HANYA untuk Guru Pemilik Kelas Aktif atau Admin
+      // Mahasiswa dilarang menulis langsung (Wajib melalui Backend Vercel via Admin SDK)
+      allow create: if isClassOwner(request.resource.data.class_id)
+        && request.resource.data.keys().hasAll(['class_id', 'meeting_id', 'student_id', 'status', 'attendance_method'])
+        && request.resource.data.status in ['hadir', 'tidak_hadir', 'sakit', 'izin']
+        && request.resource.data.attendance_method in ['manual', 'qr']
+        && attendanceId == (request.resource.data.meeting_id + '_' + request.resource.data.student_id);
+
+      allow update: if isClassOwner(request.resource.data.class_id)
+        && resource.data.class_id == request.resource.data.class_id
+        && request.resource.data.keys().hasAll(['class_id', 'meeting_id', 'student_id', 'status', 'attendance_method'])
+        && request.resource.data.status in ['hadir', 'tidak_hadir', 'sakit', 'izin']
+        && request.resource.data.attendance_method in ['manual', 'qr']
+        && attendanceId == (request.resource.data.meeting_id + '_' + request.resource.data.student_id);
+
+      allow delete: if isClassOwner(resource.data.class_id);
+    }
+
+    match /attendance_sessions/{sessionId} {
+      // Baca Sesi: HANYA Guru pengajar kelas atau Admin
+      // Mahasiswa TIDAK diizinkan melakukan list/query langsung demi mencegah kebocoran token sesi QR
+      allow read: if (('class_id' in resource.data) && isClassTeacher(resource.data.class_id)) || isAdmin();
+
+      // Buat & kelola sesi: HANYA Guru Pemilik Kelas Aktif atau Admin
+      allow create: if isClassOwner(request.resource.data.class_id)
+        && request.resource.data.keys().hasAll(['session_id', 'class_id', 'meeting_id', 'expires_at', 'is_active', 'session_code'])
+        && sessionId == request.resource.data.session_id;
+
+      allow update: if isClassOwner(resource.data.class_id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_active']);
+
+      allow delete: if isClassOwner(resource.data.class_id);
+    }
+
+    // ============================================================================
     // GLOBAL CATCH-ALL: Deny-by-default
     // ============================================================================
     match /{document=**} {

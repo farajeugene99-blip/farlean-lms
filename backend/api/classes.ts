@@ -3,6 +3,7 @@ import createClassHandler from './_handlers/create-class';
 import myClassesHandler from './_handlers/my-classes';
 import classMembersHandler from './_handlers/class-members';
 import classPurgeHandler from './_handlers/class-purge';
+import attendanceHandler from './_handlers/attendance';
 
 /**
  * Dispatcher untuk Endpoint Domain Kelas (/api/classes)
@@ -12,9 +13,10 @@ import classPurgeHandler from './_handlers/class-purge';
  * - /api/my-classes    -> myClassesHandler
  * - /api/class-members -> classMembersHandler
  * - /api/class-purge   -> classPurgeHandler
+ * - /api/attendance    -> attendanceHandler (Pencatatan Absensi QR/Short Code)
  *
  * Strategi Penentuan Aksi:
- * 1. Query parameter eksplisit: ?__action=create-class | my-classes | class-members | class-purge
+ * 1. Query parameter eksplisit: ?__action=create-class | my-classes | class-members | class-purge | record-qr | attendance
  * 2. Fallback req.url: memeriksa kecocokan string URL
  * 3. Fallback method HTTP & signature payload
  */
@@ -38,6 +40,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return classPurgeHandler(req, res);
   }
 
+  if (action === 'attendance' || action === 'record-qr' || url.includes('attendance') || url.includes('record-qr')) {
+    return attendanceHandler(req, res);
+  }
+
   // Fallback berdasarkan method & signature
   if (req.method === 'GET') {
     if (req.query.classId) {
@@ -48,6 +54,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method === 'POST') {
     const body = req.body || {};
+    if (body.sessionCode !== undefined || body.sessionId !== undefined) {
+      return attendanceHandler(req, res);
+    }
     if (body.force !== undefined || (body.classId && !body.name)) {
       return classPurgeHandler(req, res);
     }

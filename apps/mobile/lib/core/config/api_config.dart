@@ -72,4 +72,5 @@ class ApiConfig {
   static String get discussionReplyUrl => '$baseUrl/api/discussion-reply';
   static String get uploadSignUrl => '$baseUrl/api/upload-sign';
   static String get aiUrl => '$baseUrl/api/ai';
+  static String get attendanceUrl => '$baseUrl/api/classes?action=record-qr';
 }
