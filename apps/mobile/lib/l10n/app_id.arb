@@ -1319,6 +1319,31 @@
   "materialDocumentCardTitle": "Dokumen Utama",
   "@materialDocumentCardTitle": { "description": "Judul kartu berkas dokumen pada pembaca" },
 
+  "materialDocumentDownloadAction": "Unduh PDF",
+  "@materialDocumentDownloadAction": { "description": "Tombol aksi mengunduh berkas PDF pada pembaca dokumen" },
+
+  "materialDocumentDownloadProgress": "Mengunduh... {percent}%",
+  "@materialDocumentDownloadProgress": {
+    "description": "Status progres unduhan dokumen",
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+
+  "materialDocumentDownloadSuccess": "Berkas berhasil diunduh ke folder Download",
+  "@materialDocumentDownloadSuccess": { "description": "Pesan sukses unduhan dokumen" },
+
+  "materialDocumentDownloadFailed": "Gagal mengunduh berkas: {error}",
+  "@materialDocumentDownloadFailed": {
+    "description": "Pesan gagal unduhan dokumen",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+
+  "materialDocumentPreviewAction": "Buka",
+  "@materialDocumentPreviewAction": { "description": "Tombol aksi melihat pratinjau dokumen di browser/viewer" },
+
   "meetingModuleMaterialDocumentSub": "Dokumen: {fileName}",
   "@meetingModuleMaterialDocumentSub": {
     "description": "Subtitle modul materi di detail pertemuan saat bertipe dokumen",

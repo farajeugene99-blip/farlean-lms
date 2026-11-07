@@ -12,15 +12,18 @@ import '../../models/material_content.dart';
 import '../../repositories/material_repository.dart';
 import '../../services/auth_provider.dart';
 import '../../services/cloudinary_upload_service.dart';
+import '../../services/file_download_service.dart';
 import '../ai/ai_tutor_screen.dart';
 import '../common/error_view.dart';
 import '../common/loading_indicator.dart';
+import '../common/skeleton_box.dart';
 
 class MaterialReaderScreen extends StatefulWidget {
   final String materiId;
   final String classId;
   final String meetingId;
   final MaterialRepository? materialRepository;
+  final FileDownloadService? fileDownloadService;
 
   const MaterialReaderScreen({
     super.key,
@@ -28,6 +31,7 @@ class MaterialReaderScreen extends StatefulWidget {
     this.classId = '',
     this.meetingId = '',
     this.materialRepository,
+    this.fileDownloadService,
   });
 
   @override
@@ -36,6 +40,7 @@ class MaterialReaderScreen extends StatefulWidget {
 
 class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
   late final MaterialRepository _materialRepository;
+  late final FileDownloadService _fileDownloadService;
   MaterialContent? _material;
   QuillController? _quillController;
   final FocusNode _focusNode = FocusNode();
@@ -46,11 +51,14 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
   bool _recordSuccess = false;
   String? _recordError;
   bool _isExportingPdf = false;
+  bool _isDownloading = false;
+  double? _downloadProgressPercent;
 
   @override
   void initState() {
     super.initState();
     _materialRepository = widget.materialRepository ?? MaterialRepository();
+    _fileDownloadService = widget.fileDownloadService ?? FileDownloadService();
     _loadMaterial();
   }
 
@@ -190,7 +198,8 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
 
     if (_isLoading) {
       return Scaffold(
-        body: LoadingIndicator(message: l10n.materialLoading),
+        appBar: AppBar(title: Text(l10n.materialAppBarTitle)),
+        body: const DocumentReaderSkeleton(),
       );
     }
 
@@ -453,6 +462,67 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
     }
   }
 
+  Future<void> _downloadDocument(BuildContext context, String rawUrl, String fileName) async {
+    if (_isDownloading) return;
+
+    setState(() {
+      _isDownloading = true;
+      _downloadProgressPercent = 0.0;
+    });
+
+    try {
+      final result = await _fileDownloadService.downloadFile(
+        rawUrl: rawUrl,
+        targetFileName: fileName,
+        onProgress: (received, total, percent) {
+          if (mounted) {
+            setState(() {
+              _downloadProgressPercent = percent;
+            });
+          }
+        },
+      );
+
+      if (!mounted) return;
+      setState(() => _isDownloading = false);
+
+      if (result.success && result.filePath != null) {
+        final l10n = AppLocalizations.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.materialDocumentDownloadSuccess),
+            backgroundColor: AppTheme.success,
+            duration: const Duration(seconds: 5),
+            action: SnackBarAction(
+              label: l10n.materialAttachmentOpen,
+              textColor: Colors.white,
+              onPressed: () => FileDownloadService.openDownloadedFile(result.filePath!),
+            ),
+          ),
+        );
+      } else {
+        final l10n = AppLocalizations.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.materialDocumentDownloadFailed(result.errorMessage ?? 'Error')),
+            backgroundColor: AppTheme.error,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isDownloading = false);
+        final l10n = AppLocalizations.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.materialDocumentDownloadFailed(e.toString())),
+            backgroundColor: AppTheme.error,
+          ),
+        );
+      }
+    }
+  }
+
   /// Tampilan Pembaca Khusus Tipe Dokumen
   Widget _buildDocumentReaderBody(BuildContext context, MaterialContent material, AppLocalizations l10n) {
     final instructions = material.plainTextInstructions.trim();
@@ -563,18 +633,59 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
                 ],
                 const SizedBox(height: 20),
                 if (documentUrl != null)
-                  SizedBox(
-                    width: double.infinity,
-                    height: 44,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _openAttachmentUrl(context, documentUrl),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                      label: Text(l10n.materialDocumentOpenAction),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  Row(
+                    children: [
+                      // Tombol 1: Buka / Lihat Pratinjau
+                      Expanded(
+                        child: SizedBox(
+                          height: 44,
+                          child: OutlinedButton.icon(
+                            key: const Key('material_document_open_btn'),
+                            onPressed: () => _openAttachmentUrl(context, documentUrl),
+                            icon: const Icon(Icons.visibility_outlined, size: 18),
+                            label: Text(l10n.materialDocumentPreviewAction),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.primary,
+                              side: BorderSide(color: AppTheme.primary.withAlpha(120), width: 1.2),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 12),
+
+                      // Tombol 2: Unduh PDF
+                      Expanded(
+                        child: SizedBox(
+                          height: 44,
+                          child: ElevatedButton.icon(
+                            key: const Key('material_document_download_btn'),
+                            onPressed: _isDownloading
+                                ? null
+                                : () => _downloadDocument(context, documentUrl, fileName),
+                            icon: _isDownloading
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.file_download_outlined, size: 18),
+                            label: Text(
+                              _isDownloading
+                                  ? (_downloadProgressPercent != null
+                                      ? '${_downloadProgressPercent!.toInt()}%'
+                                      : '...')
+                                  : l10n.materialDocumentDownloadAction,
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primary,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
               ],
             ),

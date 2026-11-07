@@ -2228,6 +2228,36 @@ abstract class AppLocalizations {
   /// **'Dokumen Utama'**
   String get materialDocumentCardTitle;
 
+  /// Tombol aksi mengunduh berkas PDF pada pembaca dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Unduh PDF'**
+  String get materialDocumentDownloadAction;
+
+  /// Status progres unduhan dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Mengunduh... {percent}%'**
+  String materialDocumentDownloadProgress(int percent);
+
+  /// Pesan sukses unduhan dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Berkas berhasil diunduh ke folder Download'**
+  String get materialDocumentDownloadSuccess;
+
+  /// Pesan gagal unduhan dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal mengunduh berkas: {error}'**
+  String materialDocumentDownloadFailed(String error);
+
+  /// Tombol aksi melihat pratinjau dokumen di browser/viewer
+  ///
+  /// In id, this message translates to:
+  /// **'Buka'**
+  String get materialDocumentPreviewAction;
+
   /// Subtitle modul materi di detail pertemuan saat bertipe dokumen
   ///
   /// In id, this message translates to:

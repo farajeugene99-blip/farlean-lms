@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../core/config/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/class_provider.dart';
+import '../../common/skeleton_box.dart';
+import '../../common/taptic_card.dart';
 
 class HighlightFeaturesGrid extends StatelessWidget {
   const HighlightFeaturesGrid({super.key});
@@ -94,6 +96,9 @@ class HighlightFeaturesGrid extends StatelessWidget {
       ),
     ];
 
+    final classProvider = context.watch<ClassProvider>();
+    final showSkeleton = classProvider.isLoading && classProvider.availableActiveClasses.isEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -110,77 +115,76 @@ class HighlightFeaturesGrid extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: features.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.95,
+        if (showSkeleton)
+          const DashboardGridSkeleton()
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: features.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.95,
+            ),
+            itemBuilder: (ctx, index) {
+              final f = features[index];
+              return _buildFeatureCard(context, f, index);
+            },
           ),
-          itemBuilder: (ctx, index) {
-            final f = features[index];
-            return _buildFeatureCard(context, f, index);
-          },
-        ),
       ],
     );
   }
 
   Widget _buildFeatureCard(BuildContext context, _FeatureItem item, int index) {
-    return Card(
-      elevation: 0.5,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: context.borderColor),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _handleFeatureTapped(context, index),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: item.color.withAlpha(20),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  item.icon,
-                  size: 20,
-                  color: item.color,
-                ),
-              ),
-              const SizedBox(height: 5),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  item.title,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 1),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  item.subtitle,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    color: context.textSecondaryColor,
-                  ),
-                ),
-              ),
-            ],
+    return TapticCard(
+      key: Key('highlight_feature_$index'),
+      onTap: () => _handleFeatureTapped(context, index),
+      scaleDown: 0.95,
+      glowColor: item.color.withAlpha(36),
+      borderRadius: BorderRadius.circular(14),
+      backgroundColor: context.surfaceColor,
+      border: Border.all(color: context.borderColor),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: item.color.withAlpha(20),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              item.icon,
+              size: 20,
+              color: item.color,
+            ),
           ),
-        ),
+          const SizedBox(height: 5),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              item.title,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(height: 1),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              item.subtitle,
+              style: TextStyle(
+                fontSize: 9.5,
+                color: context.textSecondaryColor,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -21,15 +21,41 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  String? _inlineErrorMessage;
+  bool _isUnregisteredOrInvalid = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController.addListener(_clearInlineError);
+    _passwordController.addListener(_clearInlineError);
+  }
+
+  void _clearInlineError() {
+    if (_inlineErrorMessage != null) {
+      setState(() {
+        _inlineErrorMessage = null;
+        _isUnregisteredOrInvalid = false;
+      });
+    }
+  }
 
   @override
   void dispose() {
+    _emailController.removeListener(_clearInlineError);
+    _passwordController.removeListener(_clearInlineError);
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    setState(() {
+      _inlineErrorMessage = null;
+      _isUnregisteredOrInvalid = false;
+    });
+
     if (!_formKey.currentState!.validate()) return;
 
     final authProvider = context.read<AuthProvider>();
@@ -42,7 +68,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!success && authProvider.errorMessage != null) {
       final l10n = AppLocalizations.of(context);
-      final isUnregisteredOrInvalid = authProvider.authErrorCode == 'user-not-found' ||
+      final isUnreg = authProvider.authErrorCode == 'user-not-found' ||
           authProvider.authErrorCode == 'invalid-credential';
 
       String msg;
@@ -58,24 +84,20 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(msg),
-          backgroundColor: AppTheme.error,
-          duration: const Duration(seconds: 4),
-          action: isUnregisteredOrInvalid
-              ? SnackBarAction(
-                  label: 'Daftar di sini',
-                  textColor: Colors.white,
-                  onPressed: () => context.push(AppConstants.registerRoute),
-                )
-              : null,
-        ),
-      );
+      setState(() {
+        _inlineErrorMessage = msg;
+        _isUnregisteredOrInvalid = isUnreg;
+      });
     }
   }
 
   Future<void> _submitGoogle() async {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    setState(() {
+      _inlineErrorMessage = null;
+      _isUnregisteredOrInvalid = false;
+    });
+
     final authProvider = context.read<AuthProvider>();
     final success = await authProvider.signInWithGoogle();
 
@@ -88,12 +110,10 @@ class _LoginScreenState extends State<LoginScreen> {
         authProvider.authErrorCode,
         fallbackMessage: authProvider.errorMessage,
       );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(msg),
-          backgroundColor: AppTheme.error,
-        ),
-      );
+      setState(() {
+        _inlineErrorMessage = msg;
+        _isUnregisteredOrInvalid = false;
+      });
     }
   }
 
@@ -177,6 +197,55 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(l10n.authForgotPasswordLink),
                     ),
                   ),
+                  if (_inlineErrorMessage != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.error.withAlpha(20),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppTheme.error.withAlpha(80)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.error_outline_rounded, color: AppTheme.error, size: 20),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _inlineErrorMessage!,
+                                  style: const TextStyle(
+                                    color: AppTheme.error,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                if (_isUnregisteredOrInvalid) ...[
+                                  const SizedBox(height: 4),
+                                  InkWell(
+                                    onTap: () => context.push(AppConstants.registerRoute),
+                                    child: const Text(
+                                      'Daftar di sini',
+                                      style: TextStyle(
+                                        color: AppTheme.primary,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: isLoading ? null : _submit,

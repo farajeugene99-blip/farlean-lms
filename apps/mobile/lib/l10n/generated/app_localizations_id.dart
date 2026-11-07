@@ -1271,6 +1271,26 @@ class AppLocalizationsId extends AppLocalizations {
   String get materialDocumentCardTitle => 'Dokumen Utama';
 
   @override
+  String get materialDocumentDownloadAction => 'Unduh PDF';
+
+  @override
+  String materialDocumentDownloadProgress(int percent) {
+    return 'Mengunduh... $percent%';
+  }
+
+  @override
+  String get materialDocumentDownloadSuccess =>
+      'Berkas berhasil diunduh ke folder Download';
+
+  @override
+  String materialDocumentDownloadFailed(String error) {
+    return 'Gagal mengunduh berkas: $error';
+  }
+
+  @override
+  String get materialDocumentPreviewAction => 'Buka';
+
+  @override
   String meetingModuleMaterialDocumentSub(String fileName) {
     return 'Dokumen: $fileName';
   }

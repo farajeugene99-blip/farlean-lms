@@ -371,7 +371,8 @@ void main() {
       // Kartu dokumen utama tampil
       expect(find.text('Modul_Struktur_Data.pdf'), findsOneWidget);
       expect(find.text('2.0 MB'), findsOneWidget);
-      expect(find.text('Buka Dokumen'), findsOneWidget);
+      expect(find.text('Buka'), findsOneWidget);
+      expect(find.text('Unduh PDF'), findsOneWidget);
     });
   });
 }

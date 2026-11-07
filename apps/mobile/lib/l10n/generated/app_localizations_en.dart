@@ -1269,6 +1269,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get materialDocumentCardTitle => 'Main Document';
 
   @override
+  String get materialDocumentDownloadAction => 'Download PDF';
+
+  @override
+  String materialDocumentDownloadProgress(int percent) {
+    return 'Downloading... $percent%';
+  }
+
+  @override
+  String get materialDocumentDownloadSuccess =>
+      'File successfully downloaded to Download folder';
+
+  @override
+  String materialDocumentDownloadFailed(String error) {
+    return 'Failed to download file: $error';
+  }
+
+  @override
+  String get materialDocumentPreviewAction => 'Open';
+
+  @override
   String meetingModuleMaterialDocumentSub(String fileName) {
     return 'Document: $fileName';
   }

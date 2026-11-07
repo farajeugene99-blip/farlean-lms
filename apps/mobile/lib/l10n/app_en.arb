@@ -407,6 +407,11 @@
   "materialDocumentInstructionsTitle": "Instructor's Notes",
   "materialDocumentOpenAction": "Open Document",
   "materialDocumentCardTitle": "Main Document",
+  "materialDocumentDownloadAction": "Download PDF",
+  "materialDocumentDownloadProgress": "Downloading... {percent}%",
+  "materialDocumentDownloadSuccess": "File successfully downloaded to Download folder",
+  "materialDocumentDownloadFailed": "Failed to download file: {error}",
+  "materialDocumentPreviewAction": "Open",
   "meetingModuleMaterialDocumentSub": "Document: {fileName}",
 
   "classDetailLoadFailed": "Failed to load class details: {detail}",
