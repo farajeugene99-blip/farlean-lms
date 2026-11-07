@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -86,6 +87,16 @@ class CloudinaryUploadService {
   final Future<String?> Function()? tokenProvider;
 
   static const int maxFileSizeBytes = 10 * 1024 * 1024; // 10 MB limit
+
+  /// Format ukuran berkas desimal yang presisi (B, KB, MB, GB)
+  static String formatFileSize(int bytes) {
+    if (bytes <= 0) return '0 B';
+    const suffixes = ['B', 'KB', 'MB', 'GB'];
+    var i = (log(bytes) / log(1024)).floor();
+    if (i < 0) i = 0;
+    if (i >= suffixes.length) i = suffixes.length - 1;
+    return '${(bytes / pow(1024, i)).toStringAsFixed(1)} ${suffixes[i]}';
+  }
 
   /// Mengembalikan URL bersih tanpa fragment metadata #name=...&size=...
   static String getCleanUrl(String url) {

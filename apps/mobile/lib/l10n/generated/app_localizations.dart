@@ -2126,6 +2126,114 @@ abstract class AppLocalizations {
   /// **'Tuliskan materi pembelajaran terstruktur di sini...'**
   String get materialEditorPlaceholder;
 
+  /// Judul modal bottom sheet pemilihan jenis materi
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih Jenis Materi'**
+  String get materialTypeSheetTitle;
+
+  /// Opsi jenis materi artikel dan catatan
+  ///
+  /// In id, this message translates to:
+  /// **'Artikel & Catatan'**
+  String get materialTypeArticleTitle;
+
+  /// Deskripsi opsi materi artikel
+  ///
+  /// In id, this message translates to:
+  /// **'Tulis materi langsung dengan rich-text editor'**
+  String get materialTypeArticleDesc;
+
+  /// Opsi jenis materi dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Lampiran Dokumen'**
+  String get materialTypeDocumentTitle;
+
+  /// Deskripsi opsi materi dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Unggah modul perkuliahan berbentuk PDF, Word, atau arsip ZIP'**
+  String get materialTypeDocumentDesc;
+
+  /// Label field input judul dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Judul Dokumen'**
+  String get materialDocumentTitleLabel;
+
+  /// Validasi judul dokumen kosong
+  ///
+  /// In id, this message translates to:
+  /// **'Judul dokumen wajib diisi.'**
+  String get materialDocumentTitleRequired;
+
+  /// Label field input instruksi catatan materi dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Instruksi / Catatan Tambahan (Opsional)'**
+  String get materialDocumentInstructionsLabel;
+
+  /// Judul area upload berkas dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Unggah Berkas Dokumen'**
+  String get materialDocumentUploadAreaTitle;
+
+  /// Subjudul petunjuk format dan batasan ukuran berkas dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Ketuk untuk memilih file (PDF, DOC, DOCX, ZIP maks. 10 MB)'**
+  String get materialDocumentUploadAreaSubtitle;
+
+  /// Indikator proses unggah berkas dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Mengunggah berkas...'**
+  String get materialDocumentUploading;
+
+  /// Tombol mengganti berkas dokumen yang terunggah
+  ///
+  /// In id, this message translates to:
+  /// **'Ganti Berkas'**
+  String get materialDocumentUploadChange;
+
+  /// Tombol menghapus berkas dokumen yang terunggah
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus Berkas'**
+  String get materialDocumentRemoveFile;
+
+  /// Validasi saat berkas dokumen belum diunggah
+  ///
+  /// In id, this message translates to:
+  /// **'Harap unggah berkas dokumen terlebih dahulu.'**
+  String get materialDocumentRequired;
+
+  /// Judul kartu catatan pengajar pada pembaca materi dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan Pengajar'**
+  String get materialDocumentInstructionsTitle;
+
+  /// Tombol aksi membuka berkas dokumen pada pembaca
+  ///
+  /// In id, this message translates to:
+  /// **'Buka Dokumen'**
+  String get materialDocumentOpenAction;
+
+  /// Judul kartu berkas dokumen pada pembaca
+  ///
+  /// In id, this message translates to:
+  /// **'Dokumen Utama'**
+  String get materialDocumentCardTitle;
+
+  /// Subtitle modul materi di detail pertemuan saat bertipe dokumen
+  ///
+  /// In id, this message translates to:
+  /// **'Dokumen: {fileName}'**
+  String meetingModuleMaterialDocumentSub(String fileName);
+
   /// Pesan error gagal memuat detail kelas
   ///
   /// In id, this message translates to:

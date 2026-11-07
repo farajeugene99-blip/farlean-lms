@@ -1214,6 +1214,66 @@ class AppLocalizationsEn extends AppLocalizations {
       'Write structured learning material here...';
 
   @override
+  String get materialTypeSheetTitle => 'Select Material Type';
+
+  @override
+  String get materialTypeArticleTitle => 'Article & Notes';
+
+  @override
+  String get materialTypeArticleDesc =>
+      'Write content directly using the rich-text editor';
+
+  @override
+  String get materialTypeDocumentTitle => 'Document Attachment';
+
+  @override
+  String get materialTypeDocumentDesc =>
+      'Upload course modules in PDF, Word, or ZIP format';
+
+  @override
+  String get materialDocumentTitleLabel => 'Document Title';
+
+  @override
+  String get materialDocumentTitleRequired => 'Document title is required.';
+
+  @override
+  String get materialDocumentInstructionsLabel =>
+      'Instructions / Additional Notes (Optional)';
+
+  @override
+  String get materialDocumentUploadAreaTitle => 'Upload Document File';
+
+  @override
+  String get materialDocumentUploadAreaSubtitle =>
+      'Tap to select a file (PDF, DOC, DOCX, ZIP max 10 MB)';
+
+  @override
+  String get materialDocumentUploading => 'Uploading file...';
+
+  @override
+  String get materialDocumentUploadChange => 'Change File';
+
+  @override
+  String get materialDocumentRemoveFile => 'Remove File';
+
+  @override
+  String get materialDocumentRequired => 'Please upload a document file first.';
+
+  @override
+  String get materialDocumentInstructionsTitle => 'Instructor\'s Notes';
+
+  @override
+  String get materialDocumentOpenAction => 'Open Document';
+
+  @override
+  String get materialDocumentCardTitle => 'Main Document';
+
+  @override
+  String meetingModuleMaterialDocumentSub(String fileName) {
+    return 'Document: $fileName';
+  }
+
+  @override
   String classDetailLoadFailed(String detail) {
     return 'Failed to load class details: $detail';
   }

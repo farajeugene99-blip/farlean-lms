@@ -148,11 +148,13 @@ class AppRouter {
             final extraMaterial = state.extra as MaterialContent?;
             final classId = state.uri.queryParameters['classId'] ?? '';
             final meetingId = state.uri.queryParameters['meetingId'] ?? '';
+            final materialType = state.uri.queryParameters['type'];
             return MaterialEditorScreen(
               materiId: materiId,
               initialMaterial: extraMaterial,
               classId: classId,
               meetingId: meetingId,
+              materialType: materialType,
             );
           },
         ),

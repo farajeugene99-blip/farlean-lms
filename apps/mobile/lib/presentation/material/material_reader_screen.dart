@@ -216,6 +216,17 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
             icon: const Icon(Icons.auto_awesome_rounded),
             tooltip: l10n.aiTutorTitle,
             onPressed: () {
+              final String initialPrompt;
+              if (material.isDocument) {
+                final safeName = material.resolvedFileName;
+                final notes = material.plainTextInstructions.trim();
+                initialPrompt = notes.isNotEmpty
+                    ? 'Bisa bantu jelaskan materi dokumen "${material.title}" (Berkas: $safeName) dengan catatan: "$notes" ini?'
+                    : 'Bisa bantu jelaskan materi dokumen "${material.title}" (Berkas: $safeName) ini?';
+              } else {
+                initialPrompt = 'Bisa bantu jelaskan materi "${material.title}" ini?';
+              }
+
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => AiTutorScreen(
@@ -223,17 +234,18 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
                     meetingId: widget.meetingId,
                     materiId: widget.materiId,
                     materiTitle: material.title,
-                    initialPrompt: 'Bisa bantu jelaskan materi "${material.title}" ini?',
+                    initialPrompt: initialPrompt,
                   ),
                 ),
               );
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.picture_as_pdf_rounded),
-            tooltip: l10n.materialExportPdfTooltip,
-            onPressed: _isExportingPdf ? null : _exportPdf,
-          ),
+          if (material.isArticle)
+            IconButton(
+              icon: const Icon(Icons.picture_as_pdf_rounded),
+              tooltip: l10n.materialExportPdfTooltip,
+              onPressed: _isExportingPdf ? null : _exportPdf,
+            ),
           if (isStaff)
             IconButton(
               icon: const Icon(Icons.edit_note_rounded),
@@ -278,7 +290,7 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  l10n.materialFormat(material.format.toUpperCase()),
+                  l10n.materialFormat(material.isDocument ? 'DOKUMEN' : material.format.toUpperCase()),
                   style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
                 ),
                 const Spacer(),
@@ -321,110 +333,252 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
           ),
           const Divider(height: 1),
 
-          // Quill Editor (Read-Only)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: QuillEditor(
-                controller: _quillController!,
-                focusNode: _focusNode,
-                scrollController: _scrollController,
-                config: QuillEditorConfig(
-                  autoFocus: false,
-                  expands: true,
-                  padding: EdgeInsets.zero,
-                  placeholder: l10n.materialEmptyPlaceholder,
-                  customStyles: DefaultStyles(
-                    paragraph: DefaultTextBlockStyle(
-                      TextStyle(
-                        color: context.textPrimaryColor,
-                        fontSize: 15,
-                        height: 1.5,
+          // Tampilan Konten: Dokumen vs Artikel
+          if (material.isDocument)
+            Expanded(
+              child: _buildDocumentReaderBody(context, material, l10n),
+            )
+          else ...[
+            // Quill Editor (Read-Only)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: QuillEditor(
+                  controller: _quillController!,
+                  focusNode: _focusNode,
+                  scrollController: _scrollController,
+                  config: QuillEditorConfig(
+                    autoFocus: false,
+                    expands: true,
+                    padding: EdgeInsets.zero,
+                    placeholder: l10n.materialEmptyPlaceholder,
+                    customStyles: DefaultStyles(
+                      paragraph: DefaultTextBlockStyle(
+                        TextStyle(
+                          color: context.textPrimaryColor,
+                          fontSize: 15,
+                          height: 1.5,
+                        ),
+                        const HorizontalSpacing(0, 0),
+                        const VerticalSpacing(0, 0),
+                        const VerticalSpacing(0, 0),
+                        null,
                       ),
-                      const HorizontalSpacing(0, 0),
-                      const VerticalSpacing(0, 0),
-                      const VerticalSpacing(0, 0),
-                      null,
                     ),
                   ),
                 ),
               ),
             ),
-          ),
 
-          // Seksi Lampiran Berkas Dokumen Materi
-          if (material.attachments.isNotEmpty)
-            Material(
-              color: context.surfaceColor,
-              shape: Border(top: BorderSide(color: context.borderColor)),
-              child: ExpansionTile(
-                initiallyExpanded: true,
-                leading: const Icon(Icons.folder_shared_rounded, color: AppTheme.primary),
-                title: Text(
-                  '${l10n.materialAttachmentsTitle} (${material.attachments.length})',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                ),
-                children: [
-                  for (final item in material.attachments)
-                    Builder(builder: (ctx) {
-                      final parsed = CloudinaryUploadResult.parseEncodedUrl(item);
-                      final rawUrl = parsed['url'] as String;
-                      final fileName = parsed['fileName'] as String;
-                      final sizeBytes = parsed['sizeBytes'] as int?;
-                      final sizeStr = sizeBytes != null
-                          ? '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB'
-                          : 'Dokumen Lampiran';
+            // Seksi Lampiran Berkas Dokumen Materi
+            if (material.attachments.isNotEmpty)
+              Material(
+                color: context.surfaceColor,
+                shape: Border(top: BorderSide(color: context.borderColor)),
+                child: ExpansionTile(
+                  initiallyExpanded: true,
+                  leading: const Icon(Icons.folder_shared_rounded, color: AppTheme.primary),
+                  title: Text(
+                    '${l10n.materialAttachmentsTitle} (${material.attachments.length})',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                  children: [
+                    for (final item in material.attachments)
+                      Builder(builder: (ctx) {
+                        final parsed = CloudinaryUploadResult.parseEncodedUrl(item);
+                        final rawUrl = parsed['url'] as String;
+                        final fileName = parsed['fileName'] as String;
+                        final sizeBytes = parsed['sizeBytes'] as int?;
+                        final sizeStr = (sizeBytes != null && sizeBytes > 0)
+                            ? CloudinaryUploadService.formatFileSize(sizeBytes)
+                            : null;
 
-                      return ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.description_outlined, color: AppTheme.primary),
-                        title: Text(
-                          fileName,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          sizeStr,
-                          style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
-                        ),
-                        trailing: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        return ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.description_outlined, color: AppTheme.primary),
+                          title: Text(
+                            fileName,
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          icon: const Icon(Icons.open_in_new_rounded, size: 14),
-                          label: Text(l10n.materialAttachmentOpen, style: const TextStyle(fontSize: 11)),
-                          onPressed: () async {
-                            try {
-                              final cleanUrl = CloudinaryUploadService.getCleanUrl(rawUrl);
-                              final uri = Uri.tryParse(cleanUrl);
-                              if (uri != null && await canLaunchUrl(uri)) {
-                                await launchUrl(uri, mode: LaunchMode.externalApplication);
-                              } else if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Tidak dapat membuka tautan lampiran.'),
-                                    backgroundColor: AppTheme.error,
-                                  ),
-                                );
-                              }
-                            } catch (e) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Gagal membuka berkas: $e'),
-                                    backgroundColor: AppTheme.error,
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                        ),
-                      );
-                    }),
+                          subtitle: sizeStr != null
+                              ? Text(
+                                  sizeStr,
+                                  style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
+                                )
+                              : null,
+                          trailing: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            ),
+                            icon: const Icon(Icons.open_in_new_rounded, size: 14),
+                            label: Text(l10n.materialAttachmentOpen, style: const TextStyle(fontSize: 11)),
+                            onPressed: () => _openAttachmentUrl(context, rawUrl),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openAttachmentUrl(BuildContext context, String rawUrl) async {
+    try {
+      final cleanUrl = CloudinaryUploadService.getCleanUrl(rawUrl);
+      final uri = Uri.tryParse(cleanUrl);
+      if (uri != null && await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tidak dapat membuka tautan lampiran.'),
+            backgroundColor: AppTheme.error,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal membuka berkas: $e'),
+            backgroundColor: AppTheme.error,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Tampilan Pembaca Khusus Tipe Dokumen
+  Widget _buildDocumentReaderBody(BuildContext context, MaterialContent material, AppLocalizations l10n) {
+    final instructions = material.plainTextInstructions.trim();
+    final fileName = material.resolvedFileName;
+    final sizeBytes = material.resolvedFileSize;
+    final sizeStr = (sizeBytes != null && sizeBytes > 0)
+        ? CloudinaryUploadService.formatFileSize(sizeBytes)
+        : null;
+
+    final ext = fileName.split('.').last.toLowerCase();
+    IconData docIcon = Icons.description_rounded;
+    Color docColor = AppTheme.primary;
+    if (ext == 'pdf') {
+      docIcon = Icons.picture_as_pdf_rounded;
+      docColor = Colors.redAccent;
+    } else if (ext == 'zip' || ext == 'rar') {
+      docIcon = Icons.folder_zip_rounded;
+      docColor = Colors.amber.shade700;
+    } else if (ext == 'doc' || ext == 'docx') {
+      docIcon = Icons.article_rounded;
+      docColor = Colors.blueAccent;
+    }
+
+    final String? documentUrl = material.attachments.isNotEmpty
+        ? material.attachments.first
+        : null;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 1. Kartu Catatan Pengajar (Hanya jika ada instruksi)
+          if (instructions.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: context.surfaceColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: context.borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.speaker_notes_outlined, color: AppTheme.primary, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        l10n.materialDocumentInstructionsTitle,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    instructions,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: context.textPrimaryColor,
+                    ),
+                  ),
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+          ],
+
+          // 2. Kartu Preview Dokumen Utama
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: context.surfaceColor,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: context.borderColor, width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(8),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: docColor.withAlpha(24),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(docIcon, color: docColor, size: 36),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  fileName,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                if (sizeStr != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    sizeStr,
+                    style: TextStyle(fontSize: 13, color: context.textSecondaryColor),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                if (documentUrl != null)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _openAttachmentUrl(context, documentUrl),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                      label: Text(l10n.materialDocumentOpenAction),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primary,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );

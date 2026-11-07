@@ -1268,6 +1268,65 @@
   "materialEditorPlaceholder": "Tuliskan materi pembelajaran terstruktur di sini...",
   "@materialEditorPlaceholder": { "description": "Placeholder editor Quill saat kosong" },
 
+  "materialTypeSheetTitle": "Pilih Jenis Materi",
+  "@materialTypeSheetTitle": { "description": "Judul modal bottom sheet pemilihan jenis materi" },
+
+  "materialTypeArticleTitle": "Artikel & Catatan",
+  "@materialTypeArticleTitle": { "description": "Opsi jenis materi artikel dan catatan" },
+
+  "materialTypeArticleDesc": "Tulis materi langsung dengan rich-text editor",
+  "@materialTypeArticleDesc": { "description": "Deskripsi opsi materi artikel" },
+
+  "materialTypeDocumentTitle": "Lampiran Dokumen",
+  "@materialTypeDocumentTitle": { "description": "Opsi jenis materi dokumen" },
+
+  "materialTypeDocumentDesc": "Unggah modul perkuliahan berbentuk PDF, Word, atau arsip ZIP",
+  "@materialTypeDocumentDesc": { "description": "Deskripsi opsi materi dokumen" },
+
+  "materialDocumentTitleLabel": "Judul Dokumen",
+  "@materialDocumentTitleLabel": { "description": "Label field input judul dokumen" },
+
+  "materialDocumentTitleRequired": "Judul dokumen wajib diisi.",
+  "@materialDocumentTitleRequired": { "description": "Validasi judul dokumen kosong" },
+
+  "materialDocumentInstructionsLabel": "Instruksi / Catatan Tambahan (Opsional)",
+  "@materialDocumentInstructionsLabel": { "description": "Label field input instruksi catatan materi dokumen" },
+
+  "materialDocumentUploadAreaTitle": "Unggah Berkas Dokumen",
+  "@materialDocumentUploadAreaTitle": { "description": "Judul area upload berkas dokumen" },
+
+  "materialDocumentUploadAreaSubtitle": "Ketuk untuk memilih file (PDF, DOC, DOCX, ZIP maks. 10 MB)",
+  "@materialDocumentUploadAreaSubtitle": { "description": "Subjudul petunjuk format dan batasan ukuran berkas dokumen" },
+
+  "materialDocumentUploading": "Mengunggah berkas...",
+  "@materialDocumentUploading": { "description": "Indikator proses unggah berkas dokumen" },
+
+  "materialDocumentUploadChange": "Ganti Berkas",
+  "@materialDocumentUploadChange": { "description": "Tombol mengganti berkas dokumen yang terunggah" },
+
+  "materialDocumentRemoveFile": "Hapus Berkas",
+  "@materialDocumentRemoveFile": { "description": "Tombol menghapus berkas dokumen yang terunggah" },
+
+  "materialDocumentRequired": "Harap unggah berkas dokumen terlebih dahulu.",
+  "@materialDocumentRequired": { "description": "Validasi saat berkas dokumen belum diunggah" },
+
+  "materialDocumentInstructionsTitle": "Catatan Pengajar",
+  "@materialDocumentInstructionsTitle": { "description": "Judul kartu catatan pengajar pada pembaca materi dokumen" },
+
+  "materialDocumentOpenAction": "Buka Dokumen",
+  "@materialDocumentOpenAction": { "description": "Tombol aksi membuka berkas dokumen pada pembaca" },
+
+  "materialDocumentCardTitle": "Dokumen Utama",
+  "@materialDocumentCardTitle": { "description": "Judul kartu berkas dokumen pada pembaca" },
+
+  "meetingModuleMaterialDocumentSub": "Dokumen: {fileName}",
+  "@meetingModuleMaterialDocumentSub": {
+    "description": "Subtitle modul materi di detail pertemuan saat bertipe dokumen",
+    "placeholders": {
+      "fileName": { "type": "String" }
+    }
+  },
+
   "classDetailLoadFailed": "Gagal memuat detail kelas: {detail}",
   "@classDetailLoadFailed": {
     "description": "Pesan error gagal memuat detail kelas",

@@ -7,12 +7,14 @@ import '../../core/utils/date_formatter.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/assignment.dart';
 import '../../models/content_status.dart';
+import '../../models/material_content.dart';
 import '../../models/meeting.dart';
 import '../../models/posttest.dart';
 import '../../models/pretest.dart';
 import '../../models/question.dart';
 import '../../models/video_item.dart';
 import '../../repositories/assignment_repository.dart';
+import '../../repositories/material_repository.dart';
 import '../../repositories/meeting_repository.dart';
 import '../../repositories/posttest_repository.dart';
 import '../../repositories/pretest_repository.dart';
@@ -22,12 +24,14 @@ import '../ai/ai_tutor_screen.dart';
 import '../class/create_assignment_dialog.dart';
 import '../common/error_view.dart';
 import '../common/loading_indicator.dart';
+import '../material/widgets/material_type_bottom_sheet.dart';
 import 'meeting_status_localization.dart';
 
 class MeetingDetailScreen extends StatefulWidget {
   final String meetingId;
   final Meeting? initialMeeting;
   final MeetingRepository? meetingRepository;
+  final MaterialRepository? materialRepository;
   final VideoRepository? videoRepository;
   final PretestRepository? pretestRepository;
   final PosttestRepository? posttestRepository;
@@ -38,6 +42,7 @@ class MeetingDetailScreen extends StatefulWidget {
     required this.meetingId,
     this.initialMeeting,
     this.meetingRepository,
+    this.materialRepository,
     this.videoRepository,
     this.pretestRepository,
     this.posttestRepository,
@@ -50,6 +55,7 @@ class MeetingDetailScreen extends StatefulWidget {
 
 class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
   late final MeetingRepository _meetingRepository;
+  late final MaterialRepository _materialRepository;
   late final VideoRepository _videoRepository;
   late final PretestRepository _pretestRepository;
   late final PosttestRepository _posttestRepository;
@@ -57,6 +63,7 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
 
   Meeting? _meeting;
   Assignment? _linkedAssignment;
+  MaterialContent? _linkedMaterial;
   bool _isLoading = true;
   String? _errorMessage;
   bool _isSyncingSchedule = false;
@@ -65,6 +72,7 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
   void initState() {
     super.initState();
     _meetingRepository = widget.meetingRepository ?? MeetingRepository();
+    _materialRepository = widget.materialRepository ?? MaterialRepository();
     _videoRepository = widget.videoRepository ?? VideoRepository();
     _pretestRepository = widget.pretestRepository ?? PretestRepository();
     _posttestRepository = widget.posttestRepository ?? PosttestRepository();
@@ -76,7 +84,19 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
     } else {
       _isLoading = false;
       _loadLinkedAssignmentOnly();
+      _loadLinkedMaterialOnly();
     }
+  }
+
+  Future<void> _loadLinkedMaterialOnly() async {
+    final meeting = _meeting;
+    if (meeting == null || meeting.materiId == null || meeting.materiId!.isEmpty) return;
+    try {
+      final mat = await _materialRepository.getMaterial(meeting.materiId!);
+      if (mounted && mat != null) {
+        setState(() => _linkedMaterial = mat);
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadLinkedAssignmentOnly() async {
@@ -111,6 +131,7 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
     try {
       final doc = await _meetingRepository.getMeeting(widget.meetingId);
       Assignment? linkedAssign;
+      MaterialContent? linkedMat;
       if (doc != null) {
         if (doc.assignmentId != null && doc.assignmentId!.isNotEmpty) {
           try {
@@ -126,12 +147,20 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
             linkedAssign = null;
           }
         }
+        if (doc.materiId != null && doc.materiId!.isNotEmpty) {
+          try {
+            linkedMat = await _materialRepository.getMaterial(doc.materiId!);
+          } catch (_) {
+            linkedMat = null;
+          }
+        }
       }
 
       if (mounted) {
         setState(() {
           _meeting = doc;
           _linkedAssignment = linkedAssign;
+          _linkedMaterial = linkedMat;
           _isLoading = false;
         });
       }
@@ -464,8 +493,11 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
     final meeting = _meeting;
     if (meeting == null) return;
 
+    final selectedType = await showMaterialTypeBottomSheet(context);
+    if (selectedType == null) return;
+
     final result = await context.push<dynamic>(
-      '/materials/new/edit?classId=${meeting.classId}&meetingId=${meeting.id}',
+      '/materials/new/edit?classId=${meeting.classId}&meetingId=${meeting.id}&type=$selectedType',
     );
 
     if (result is String && result.isNotEmpty) {
@@ -915,28 +947,49 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
           const SizedBox(height: 12),
 
           // 1. Modul Materi Card
-          _buildModuleCard(
-            title: l10n.meetingModuleMaterialTitle,
-            subtitle: meeting.materiId != null
-                ? l10n.meetingModuleMaterialSubActive
-                : (isStaff ? l10n.meetingModuleMaterialSubStaffEmpty : l10n.meetingModuleMaterialSubStudentEmpty),
-            icon: Icons.menu_book_rounded,
-            accentColor: AppTheme.primary,
-            isAvailable: meeting.materiId != null || isStaff,
-            actionLabel: meeting.materiId != null ? l10n.meetingModuleMaterialActionOpen : l10n.meetingModuleMaterialActionCreate,
-            onTap: () async {
-              if (_isScheduledLockedForStudent) {
-                _showScheduledLockNotice();
-                return;
+          Builder(builder: (ctx) {
+            final isDocument = _linkedMaterial?.isDocument == true;
+            final icon = isDocument
+                ? Icons.picture_as_pdf_outlined
+                : (meeting.materiId != null ? Icons.article_outlined : Icons.menu_book_rounded);
+
+            final String subtitle;
+            if (meeting.materiId != null) {
+              if (isDocument) {
+                final safeName = _linkedMaterial!.resolvedFileName;
+                subtitle = l10n.meetingModuleMaterialDocumentSub(safeName);
+              } else {
+                subtitle = l10n.meetingModuleMaterialSubActive;
               }
-              if (meeting.materiId != null) {
-                await context.push('/materials/${meeting.materiId}?classId=${meeting.classId}&meetingId=${meeting.id}');
-                if (mounted) _loadMeetingDetail();
-              } else if (isStaff) {
-                _createMateriForMeeting();
-              }
-            },
-          ),
+            } else {
+              subtitle = isStaff
+                  ? l10n.meetingModuleMaterialSubStaffEmpty
+                  : l10n.meetingModuleMaterialSubStudentEmpty;
+            }
+
+            return _buildModuleCard(
+              title: l10n.meetingModuleMaterialTitle,
+              subtitle: subtitle,
+              icon: icon,
+              accentColor: AppTheme.primary,
+              isAvailable: meeting.materiId != null || isStaff,
+              actionLabel: meeting.materiId != null
+                  ? l10n.meetingModuleMaterialActionOpen
+                  : l10n.meetingModuleMaterialActionCreate,
+              onTap: () async {
+                if (_isScheduledLockedForStudent) {
+                  _showScheduledLockNotice();
+                  return;
+                }
+                if (meeting.materiId != null) {
+                  await context.push('/materials/${meeting.materiId}?classId=${meeting.classId}&meetingId=${meeting.id}');
+                  if (mounted) _loadMeetingDetail();
+                } else if (isStaff) {
+                  _createMateriForMeeting();
+                }
+              },
+            );
+          }),
           const SizedBox(height: 12),
 
           // 2. Modul Pretest Card

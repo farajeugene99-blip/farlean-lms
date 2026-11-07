@@ -1215,6 +1215,67 @@ class AppLocalizationsId extends AppLocalizations {
       'Tuliskan materi pembelajaran terstruktur di sini...';
 
   @override
+  String get materialTypeSheetTitle => 'Pilih Jenis Materi';
+
+  @override
+  String get materialTypeArticleTitle => 'Artikel & Catatan';
+
+  @override
+  String get materialTypeArticleDesc =>
+      'Tulis materi langsung dengan rich-text editor';
+
+  @override
+  String get materialTypeDocumentTitle => 'Lampiran Dokumen';
+
+  @override
+  String get materialTypeDocumentDesc =>
+      'Unggah modul perkuliahan berbentuk PDF, Word, atau arsip ZIP';
+
+  @override
+  String get materialDocumentTitleLabel => 'Judul Dokumen';
+
+  @override
+  String get materialDocumentTitleRequired => 'Judul dokumen wajib diisi.';
+
+  @override
+  String get materialDocumentInstructionsLabel =>
+      'Instruksi / Catatan Tambahan (Opsional)';
+
+  @override
+  String get materialDocumentUploadAreaTitle => 'Unggah Berkas Dokumen';
+
+  @override
+  String get materialDocumentUploadAreaSubtitle =>
+      'Ketuk untuk memilih file (PDF, DOC, DOCX, ZIP maks. 10 MB)';
+
+  @override
+  String get materialDocumentUploading => 'Mengunggah berkas...';
+
+  @override
+  String get materialDocumentUploadChange => 'Ganti Berkas';
+
+  @override
+  String get materialDocumentRemoveFile => 'Hapus Berkas';
+
+  @override
+  String get materialDocumentRequired =>
+      'Harap unggah berkas dokumen terlebih dahulu.';
+
+  @override
+  String get materialDocumentInstructionsTitle => 'Catatan Pengajar';
+
+  @override
+  String get materialDocumentOpenAction => 'Buka Dokumen';
+
+  @override
+  String get materialDocumentCardTitle => 'Dokumen Utama';
+
+  @override
+  String meetingModuleMaterialDocumentSub(String fileName) {
+    return 'Dokumen: $fileName';
+  }
+
+  @override
   String classDetailLoadFailed(String detail) {
     return 'Gagal memuat detail kelas: $detail';
   }
