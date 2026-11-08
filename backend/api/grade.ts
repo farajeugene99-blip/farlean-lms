@@ -42,12 +42,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       // C. PENEGAKAN IDEMPOTENSI: Hanya attempt yang sudah 'graded' yang mengembalikan hasil nilai sebelumnya
       if (attemptData.status === 'graded') {
+        const storedPoints = attemptData.points_earned ?? 0;
+        const storedTotal = attemptData.total_points ?? 0;
+        const storedCorrect = attemptData.correct_count ?? (storedTotal > 0 ? Math.round(storedPoints / 10) : 0);
+        const storedTotalQ = attemptData.total_questions ?? (storedTotal > 0 ? Math.round(storedTotal / 10) : 0);
         return {
           idempotent: true,
           attemptId: attemptDoc.id,
           score: attemptData.score ?? 0,
-          pointsEarned: attemptData.points_earned ?? 0,
-          totalPoints: attemptData.total_points ?? 0,
+          pointsEarned: storedPoints,
+          totalPoints: storedTotal,
+          correctCount: storedCorrect,
+          totalQuestions: storedTotalQ,
           status: attemptData.status,
           message: 'Hasil kuis telah dinilai sebelumnya.',
         };
@@ -182,6 +188,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       let totalPoints = 0;
       let pointsEarned = 0;
+      let correctCount = 0;
+      let totalQuestions = 0;
       const keySnapshotMap: Record<string, { correct_option: number; points: number; version: number }> = {};
 
       for (const keyDoc of keysSnapshot.docs) {
@@ -190,6 +198,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const qid = keyDoc.id;
         const qPoints = keyData.points || 10;
         totalPoints += qPoints;
+        totalQuestions += 1;
 
         const correctAnswer = keyData.correct_option;
         const studentAnswer = userAnswers[qid];
@@ -202,6 +211,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
         if (studentAnswer !== undefined && studentAnswer === correctAnswer) {
           pointsEarned += qPoints;
+          correctCount += 1;
         }
       }
 
@@ -219,6 +229,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         key_snapshot: keySnapshotMap,
         points_earned: pointsEarned,
         total_points: totalPoints,
+        correct_count: correctCount,
+        total_questions: totalQuestions,
         final_score: finalScore,
         graded_at: FieldValue.serverTimestamp(),
       });
@@ -229,6 +241,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         score: finalScore,
         points_earned: pointsEarned,
         total_points: totalPoints,
+        correct_count: correctCount,
+        total_questions: totalQuestions,
         auto_submitted: Boolean(autoSubmit),
         submission_reason: typeof reason === 'string' && reason.length > 0
             ? reason
@@ -262,6 +276,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         score: finalScore,
         pointsEarned,
         totalPoints,
+        correctCount,
+        totalQuestions,
         status: 'graded',
         message: 'Kuis berhasil dinilai.',
       };

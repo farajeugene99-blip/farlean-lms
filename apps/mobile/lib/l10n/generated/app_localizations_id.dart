@@ -28,6 +28,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get btnCancel => 'Batal';
 
   @override
+  String get btnDelete => 'Hapus';
+
+  @override
   String get btnConfirm => 'Konfirmasi';
 
   @override
@@ -2129,7 +2132,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String quizPointsEarned(String earned, String total) {
-    return 'Poin diperoleh: $earned dari $total poin';
+    return 'Menjawab benar $earned dari $total soal';
   }
 
   @override
@@ -2491,6 +2494,71 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get videoEditSuccess => 'Informasi video berhasil diperbarui';
+
+  @override
+  String get videoOpenInYoutubeApp => 'Buka di Aplikasi YouTube';
+
+  @override
+  String get videoOpenInYoutubeAppSub =>
+      'Mendukung resolusi HD, terjemahan otomatis, dan tampilan penuh';
+
+  @override
+  String get videoRewind10 => 'Mundur 10 detik';
+
+  @override
+  String get videoForward10 => 'Maju 10 detik';
+
+  @override
+  String get videoResetZoom => 'Reset Zoom (1x)';
+
+  @override
+  String get videoNotesTitle => 'Catatan Waktu Saya';
+
+  @override
+  String videoAddNoteBtn(String time) {
+    return 'Tandai Detik Ini ($time)';
+  }
+
+  @override
+  String get videoNoteHint => 'Tulis catatan untuk momen ini...';
+
+  @override
+  String videoNoteAddDialogTitle(String time) {
+    return 'Tambah Catatan ($time)';
+  }
+
+  @override
+  String get videoNoNotes =>
+      'Belum ada catatan. Tandai detik video penting untuk dipelajari kembali.';
+
+  @override
+  String get videoDeleteNoteConfirm => 'Hapus catatan ini?';
+
+  @override
+  String get videoNoteSaved => 'Catatan berhasil disimpan';
+
+  @override
+  String get videoNoteDeleted => 'Catatan berhasil dihapus';
+
+  @override
+  String get videoFetchYoutubeInfo => 'Ambil Info YouTube';
+
+  @override
+  String get videoFetchingInfo => 'Mengambil info video...';
+
+  @override
+  String get videoFetchSuccess => 'Judul berhasil diambil dari YouTube';
+
+  @override
+  String videoFetchFailed(String error) {
+    return 'Gagal mengambil info YouTube: $error';
+  }
+
+  @override
+  String get videoTitleHint => 'Masukkan judul video pembelajaran';
+
+  @override
+  String get videoTitleRequired => 'Judul video wajib diisi';
 
   @override
   String get classPendingTitle => 'Pendaftaran Menunggu Persetujuan';

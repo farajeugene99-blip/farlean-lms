@@ -11,6 +11,8 @@ class GradeResult {
   final double score;
   final int pointsEarned;
   final int totalPoints;
+  final int correctCount;
+  final int totalQuestions;
   final String status;
   final String message;
   final bool isIdempotent;
@@ -21,18 +23,28 @@ class GradeResult {
     required this.score,
     required this.pointsEarned,
     required this.totalPoints,
+    this.correctCount = 0,
+    this.totalQuestions = 0,
     required this.status,
     required this.message,
     this.isIdempotent = false,
   });
 
   factory GradeResult.fromJson(Map<String, dynamic> json) {
+    final pe = (json['pointsEarned'] as num?)?.toInt() ?? 0;
+    final tp = (json['totalPoints'] as num?)?.toInt() ?? 0;
+    final score = (json['score'] as num?)?.toDouble() ?? 0.0;
+    final cc = (json['correctCount'] as num?)?.toInt() ?? (tp > 0 ? (pe / 10).round() : 0);
+    final tq = (json['totalQuestions'] as num?)?.toInt() ?? (tp > 0 ? (tp / 10).round() : 0);
+
     return GradeResult(
       success: json['success'] as bool? ?? false,
       attemptId: json['attemptId'] as String? ?? '',
-      score: (json['score'] as num?)?.toDouble() ?? 0.0,
-      pointsEarned: (json['pointsEarned'] as num?)?.toInt() ?? 0,
-      totalPoints: (json['totalPoints'] as num?)?.toInt() ?? 0,
+      score: score,
+      pointsEarned: pe,
+      totalPoints: tp,
+      correctCount: cc,
+      totalQuestions: tq,
       status: json['status'] as String? ?? 'graded',
       message: json['message'] as String? ?? 'Kuis berhasil dinilai.',
       isIdempotent: json['idempotent'] as bool? ?? false,

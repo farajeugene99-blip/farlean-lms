@@ -28,6 +28,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get btnCancel => 'Cancel';
 
   @override
+  String get btnDelete => 'Delete';
+
+  @override
   String get btnConfirm => 'Confirm';
 
   @override
@@ -2132,7 +2135,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String quizPointsEarned(String earned, String total) {
-    return 'Points earned: $earned of $total points';
+    return 'Answered correctly: $earned of $total questions';
   }
 
   @override
@@ -2494,6 +2497,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoEditSuccess => 'Video information updated successfully';
+
+  @override
+  String get videoOpenInYoutubeApp => 'Open in YouTube App';
+
+  @override
+  String get videoOpenInYoutubeAppSub =>
+      'Supports HD resolution, auto-translate, and full view';
+
+  @override
+  String get videoRewind10 => 'Rewind 10s';
+
+  @override
+  String get videoForward10 => 'Forward 10s';
+
+  @override
+  String get videoResetZoom => 'Reset Zoom (1x)';
+
+  @override
+  String get videoNotesTitle => 'My Timestamped Notes';
+
+  @override
+  String videoAddNoteBtn(String time) {
+    return 'Bookmark Moment ($time)';
+  }
+
+  @override
+  String get videoNoteHint => 'Write a note for this moment...';
+
+  @override
+  String videoNoteAddDialogTitle(String time) {
+    return 'Add Note ($time)';
+  }
+
+  @override
+  String get videoNoNotes =>
+      'No notes yet. Bookmark key video moments to review later.';
+
+  @override
+  String get videoDeleteNoteConfirm => 'Delete this note?';
+
+  @override
+  String get videoNoteSaved => 'Note saved successfully';
+
+  @override
+  String get videoNoteDeleted => 'Note deleted successfully';
+
+  @override
+  String get videoFetchYoutubeInfo => 'Fetch YouTube Info';
+
+  @override
+  String get videoFetchingInfo => 'Fetching video info...';
+
+  @override
+  String get videoFetchSuccess => 'Title fetched from YouTube successfully';
+
+  @override
+  String videoFetchFailed(String error) {
+    return 'Failed to fetch YouTube info: $error';
+  }
+
+  @override
+  String get videoTitleHint => 'Enter learning video title';
+
+  @override
+  String get videoTitleRequired => 'Video title is required';
 
   @override
   String get classPendingTitle => 'Enrollment Pending Approval';

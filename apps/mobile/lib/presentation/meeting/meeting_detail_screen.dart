@@ -20,6 +20,7 @@ import '../../repositories/posttest_repository.dart';
 import '../../repositories/pretest_repository.dart';
 import '../../repositories/video_repository.dart';
 import '../../services/auth_provider.dart';
+import '../../services/youtube_oembed_service.dart';
 import '../ai/ai_tutor_screen.dart';
 import '../class/create_assignment_dialog.dart';
 import '../common/error_view.dart';
@@ -1282,20 +1283,58 @@ class _AddVideoDialog extends StatefulWidget {
 
 class _AddVideoDialogState extends State<_AddVideoDialog> {
   late final TextEditingController _urlController;
+  late final TextEditingController _titleController;
+  final YoutubeOembedService _oembedService = YoutubeOembedService();
   VideoProvider _selectedProvider = VideoProvider.youtube;
   final _formKey = GlobalKey<FormState>();
   bool _isSaving = false;
+  bool _isFetchingTitle = false;
 
   @override
   void initState() {
     super.initState();
     _urlController = TextEditingController();
+    _titleController = TextEditingController();
   }
 
   @override
   void dispose() {
     _urlController.dispose();
+    _titleController.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchYoutubeTitle() async {
+    final url = _urlController.text.trim();
+    if (url.isEmpty || !url.startsWith('https://')) return;
+    setState(() => _isFetchingTitle = true);
+    final l10n = AppLocalizations.of(context);
+    try {
+      final title = await _oembedService.fetchVideoTitle(url);
+      if (mounted) {
+        setState(() => _isFetchingTitle = false);
+        if (title != null && title.isNotEmpty) {
+          _titleController.text = title;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.videoFetchSuccess), backgroundColor: AppTheme.success),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.videoFetchFailed(l10n.videoNotFound)),
+              backgroundColor: AppTheme.error,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isFetchingTitle = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.videoFetchFailed(e.toString())), backgroundColor: AppTheme.error),
+        );
+      }
+    }
   }
 
   Future<void> _submit() async {
@@ -1308,6 +1347,7 @@ class _AddVideoDialogState extends State<_AddVideoDialog> {
         meetingId: widget.meeting.id,
         classId: widget.meeting.classId,
         url: _urlController.text.trim(),
+        title: _titleController.text.trim(),
         provider: _selectedProvider,
       );
       final videoId = await widget.videoRepository.createVideo(videoItem);
@@ -1375,6 +1415,22 @@ class _AddVideoDialogState extends State<_AddVideoDialog> {
                   hintText: _selectedProvider == VideoProvider.youtube
                       ? 'https://www.youtube.com/watch?v=...'
                       : 'https://res.cloudinary.com/...',
+                  suffixIcon: _selectedProvider == VideoProvider.youtube
+                      ? (_isFetchingTitle
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: Padding(
+                                padding: EdgeInsets.all(12),
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            )
+                          : IconButton(
+                              icon: const Icon(Icons.auto_fix_high_rounded),
+                              tooltip: l10n.videoFetchYoutubeInfo,
+                              onPressed: _fetchYoutubeTitle,
+                            ))
+                      : null,
                 ),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return l10n.meetingVideoUrlRequired;
@@ -1383,6 +1439,15 @@ class _AddVideoDialogState extends State<_AddVideoDialog> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _titleController,
+                decoration: InputDecoration(
+                  labelText: l10n.videoTitleLabel,
+                  hintText: l10n.videoTitleHint,
+                ),
+                validator: (v) => v == null || v.trim().isEmpty ? l10n.videoTitleRequired : null,
               ),
             ],
           ),
@@ -1709,18 +1774,6 @@ class _ManageQuestionsSheetState extends State<_ManageQuestionsSheet> {
                                               style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                                             ),
                                           ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: context.backgroundColor,
-                                              borderRadius: BorderRadius.circular(4),
-                                              border: Border.all(color: context.borderColor),
-                                            ),
-                                            child: Text(
-                                              l10n.meetingPointsLabel(q.points),
-                                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                                            ),
-                                          ),
                                         ],
                                       ),
                                       const SizedBox(height: 10),
@@ -1873,7 +1926,6 @@ class _QuestionEditorDialog extends StatefulWidget {
 
 class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
   late final TextEditingController _textController;
-  late final TextEditingController _pointsController;
   late final List<TextEditingController> _optionControllers;
   List<String> _legacyExtraOptions = const [];
   int _selectedCorrectIndex = 0;
@@ -1884,7 +1936,6 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
   void initState() {
     super.initState();
     _textController = TextEditingController(text: widget.existing?.text ?? '');
-    _pointsController = TextEditingController(text: '${widget.existing?.points ?? 10}');
 
     final existingOpts = widget.existing?.options ?? [];
     // Selalu tepat 5 controller untuk pilihan A, B, C, D, E
@@ -1901,7 +1952,6 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
   @override
   void dispose() {
     _textController.dispose();
-    _pointsController.dispose();
     for (final c in _optionControllers) {
       c.dispose();
     }
@@ -1917,13 +1967,13 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
       ..._optionControllers.map((c) => c.text.trim()),
       ..._legacyExtraOptions,
     ];
-    final points = int.parse(_pointsController.text.trim());
 
+    // Selalu gunakan bobot seragam 10 poin secara mutlak (equal weight)
     final question = Question(
       id: widget.existing?.id ?? '',
       text: _textController.text.trim(),
       options: optionsList,
-      points: points,
+      points: 10,
       tag: 'general',
     );
 
@@ -1976,20 +2026,6 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
                   ),
                   maxLines: 3,
                   validator: (v) => v == null || v.trim().isEmpty ? l10n.meetingQuestionTextRequired : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _pointsController,
-                  decoration: InputDecoration(
-                    labelText: l10n.meetingQuestionPointsLabel,
-                  ),
-                  keyboardType: TextInputType.number,
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return l10n.meetingQuestionPointsRequired;
-                    final parsed = int.tryParse(v.trim());
-                    if (parsed == null || parsed < 1 || parsed > 100) return l10n.meetingQuestionPointsInvalid;
-                    return null;
-                  },
                 ),
                 const SizedBox(height: 20),
                 Column(

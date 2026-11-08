@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../../core/auth/role_guard.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/video_item.dart';
+import '../../models/video_note.dart';
 import '../../repositories/video_repository.dart';
 import '../../services/ai_service.dart';
 import '../../services/auth_provider.dart';
+import '../../services/video_notes_service.dart';
 import '../common/error_view.dart';
 import '../common/loading_indicator.dart';
 import 'edit_video_dialog.dart';
@@ -18,6 +21,7 @@ class VideoPlayerScreen extends StatefulWidget {
   final VideoItem? initialVideo;
   final VideoRepository? videoRepository;
   final AiService? aiService;
+  final VideoNotesService? videoNotesService;
 
   const VideoPlayerScreen({
     super.key,
@@ -25,6 +29,7 @@ class VideoPlayerScreen extends StatefulWidget {
     this.initialVideo,
     this.videoRepository,
     this.aiService,
+    this.videoNotesService,
   });
 
   @override
@@ -34,6 +39,11 @@ class VideoPlayerScreen extends StatefulWidget {
 class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   late final VideoRepository _videoRepository;
   late final AiService _aiService;
+  late final VideoNotesService _videoNotesService;
+  final TransformationController _transformationController = TransformationController();
+  double _currentZoom = 1.0;
+  List<VideoNote> _notes = [];
+
   VideoItem? _video;
   bool _isLoading = true;
   String? _errorMessage;
@@ -76,19 +86,231 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     super.initState();
     _videoRepository = widget.videoRepository ?? VideoRepository();
     _aiService = widget.aiService ?? AiService();
+    _videoNotesService = widget.videoNotesService ?? VideoNotesService();
+    _transformationController.addListener(_onZoomChanged);
     _video = widget.initialVideo;
     if (_video == null) {
       _loadVideo();
     } else {
       _initializePlayer(_video!);
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadNotes();
+    });
   }
 
   @override
   void dispose() {
+    _transformationController.removeListener(_onZoomChanged);
+    _transformationController.dispose();
     _youtubeController?.close();
     _cloudinaryController?.dispose();
     super.dispose();
+  }
+
+  void _onZoomChanged() {
+    final zoom = _transformationController.value.getMaxScaleOnAxis();
+    if ((zoom - _currentZoom).abs() > 0.05) {
+      setState(() => _currentZoom = zoom);
+    }
+  }
+
+  void _resetZoom() {
+    _transformationController.value = Matrix4.identity();
+    setState(() => _currentZoom = 1.0);
+  }
+
+  Future<void> _seekRelative(int seconds) async {
+    if (_video?.provider == VideoProvider.youtube) {
+      if (_youtubeController == null) return;
+      try {
+        final current = await _youtubeController!.currentTime;
+        final duration = await _youtubeController!.duration;
+        double target = current + seconds;
+        if (target < 0) target = 0;
+        if (duration > 0 && target > duration) target = duration;
+        _youtubeController!.seekTo(seconds: target, allowSeekAhead: true);
+      } catch (e) {
+        debugPrint('Seek error: $e');
+      }
+    } else if (_cloudinaryController != null && _cloudinaryController!.value.isInitialized) {
+      final current = _cloudinaryController!.value.position;
+      final duration = _cloudinaryController!.value.duration;
+      var target = current + Duration(seconds: seconds);
+      if (target < Duration.zero) target = Duration.zero;
+      if (target > duration) target = duration;
+      _cloudinaryController!.seekTo(target);
+    }
+  }
+
+  Future<void> _seekToSecond(int seconds) async {
+    if (_video?.provider == VideoProvider.youtube) {
+      if (_youtubeController == null) return;
+      try {
+        final duration = await _youtubeController!.duration;
+        double target = seconds.toDouble();
+        if (target < 0) target = 0;
+        if (duration > 0 && target > duration) target = duration;
+        _youtubeController!.seekTo(seconds: target, allowSeekAhead: true);
+      } catch (e) {
+        debugPrint('Seek error: $e');
+      }
+    } else if (_cloudinaryController != null && _cloudinaryController!.value.isInitialized) {
+      final duration = _cloudinaryController!.value.duration;
+      var target = Duration(seconds: seconds);
+      if (target < Duration.zero) target = Duration.zero;
+      if (target > duration) target = duration;
+      _cloudinaryController!.seekTo(target);
+    }
+  }
+
+  Future<void> _togglePlayPause() async {
+    if (_video?.provider == VideoProvider.youtube) {
+      if (_youtubeController == null) return;
+      try {
+        final isPlaying = _youtubeController!.value.playerState == PlayerState.playing;
+        if (isPlaying) {
+          _youtubeController!.pauseVideo();
+        } else {
+          _youtubeController!.playVideo();
+        }
+      } catch (_) {}
+    } else if (_cloudinaryController != null && _cloudinaryController!.value.isInitialized) {
+      setState(() {
+        if (_cloudinaryController!.value.isPlaying) {
+          _cloudinaryController!.pause();
+        } else {
+          _cloudinaryController!.play();
+        }
+      });
+    }
+  }
+
+  Future<int> _getCurrentSeconds() async {
+    if (_video?.provider == VideoProvider.youtube && _youtubeController != null) {
+      try {
+        final sec = await _youtubeController!.currentTime;
+        return sec.toInt();
+      } catch (_) {
+        return 0;
+      }
+    } else if (_cloudinaryController != null && _cloudinaryController!.value.isInitialized) {
+      return _cloudinaryController!.value.position.inSeconds;
+    }
+    return 0;
+  }
+
+  String _formatSeconds(int totalSeconds) {
+    final m = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  Future<void> _loadNotes() async {
+    if (!mounted) return;
+    try {
+      AuthProvider? auth;
+      try {
+        auth = Provider.of<AuthProvider?>(context, listen: false);
+      } catch (_) {}
+      final uid = auth?.appUser?.uid ?? 'guest';
+      final notes = await _videoNotesService.getNotes(userId: uid, videoId: widget.videoId);
+      if (mounted) {
+        setState(() => _notes = notes);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _showAddNoteDialog() async {
+    final l10n = AppLocalizations.of(context);
+    final sec = await _getCurrentSeconds();
+    final timeStr = _formatSeconds(sec);
+    final textController = TextEditingController();
+
+    if (!mounted) return;
+    final noteText = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.videoNoteAddDialogTitle(timeStr)),
+        content: TextField(
+          controller: textController,
+          autofocus: true,
+          maxLines: 3,
+          decoration: InputDecoration(
+            hintText: l10n.videoNoteHint,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.btnCancel),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final text = textController.text.trim();
+              if (text.isNotEmpty) {
+                Navigator.pop(ctx, text);
+              }
+            },
+            child: Text(l10n.btnSave),
+          ),
+        ],
+      ),
+    );
+
+    if (noteText != null && noteText.isNotEmpty && mounted) {
+      AuthProvider? auth;
+      try {
+        auth = Provider.of<AuthProvider?>(context, listen: false);
+      } catch (_) {}
+      final uid = auth?.appUser?.uid ?? 'guest';
+      final newNote = VideoNote(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        timestampSeconds: sec,
+        text: noteText,
+        createdAt: DateTime.now(),
+      );
+      final updated = await _videoNotesService.addNote(userId: uid, videoId: widget.videoId, note: newNote);
+      if (mounted) {
+        setState(() => _notes = updated);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.videoNoteSaved), backgroundColor: AppTheme.success),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteNote(String noteId) async {
+    final l10n = AppLocalizations.of(context);
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.videoDeleteNoteConfirm),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.btnCancel)),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.btnDelete),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true && mounted) {
+      AuthProvider? auth;
+      try {
+        auth = Provider.of<AuthProvider?>(context, listen: false);
+      } catch (_) {}
+      final uid = auth?.appUser?.uid ?? 'guest';
+      final updated = await _videoNotesService.deleteNote(userId: uid, videoId: widget.videoId, noteId: noteId);
+      if (mounted) {
+        setState(() => _notes = updated);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.videoNoteDeleted), backgroundColor: AppTheme.success),
+        );
+      }
+    }
   }
 
   Future<void> _loadVideo() async {
@@ -125,14 +347,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
         return;
       }
 
-      _youtubeController = YoutubePlayerController.fromVideoId(
-        videoId: videoId,
-        autoPlay: false,
-        params: const YoutubePlayerParams(
-          showControls: true,
-          showFullscreenButton: true,
-        ),
-      );
+      try {
+        _youtubeController = YoutubePlayerController.fromVideoId(
+          videoId: videoId,
+          autoPlay: false,
+          params: const YoutubePlayerParams(
+            showControls: true,
+            showFullscreenButton: true,
+            captionLanguage: 'id',
+          ),
+        );
+      } catch (e) {
+        // Fallback aman untuk platform/lingkungan test tanpa WebViewPlatform native
+        debugPrint('YouTube controller init error: $e');
+      }
 
       setState(() => _isLoading = false);
     } else {
@@ -180,8 +408,13 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     }
 
     final video = _video!;
-    final authProvider = context.watch<AuthProvider>();
-    final isStaff = RoleGuard.isStaff(authProvider.appUser);
+    AuthProvider? authProvider;
+    try {
+      authProvider = Provider.of<AuthProvider?>(context);
+    } catch (_) {
+      authProvider = null;
+    }
+    final isStaff = authProvider != null && RoleGuard.isStaff(authProvider.appUser);
 
     return Scaffold(
       appBar: AppBar(
@@ -213,7 +446,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       ),
       body: ListView(
         children: [
-          // Player Container
+          // Player Container with Pinch-to-Zoom
           AspectRatio(
             aspectRatio: 16 / 9,
             child: Container(
@@ -236,11 +469,81 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                         ),
                       ),
                     )
-                  : (video.provider == VideoProvider.youtube
-                      ? YoutubePlayer(
-                          controller: _youtubeController!,
-                        )
-                      : _buildCloudinaryPlayer()),
+                  : ClipRect(
+                      child: InteractiveViewer(
+                        transformationController: _transformationController,
+                        minScale: 1.0,
+                        maxScale: 3.5,
+                        clipBehavior: Clip.hardEdge,
+                        child: (video.provider == VideoProvider.youtube
+                            ? (_youtubeController != null
+                                ? YoutubePlayer(
+                                    controller: _youtubeController!,
+                                  )
+                                : const Center(child: Icon(Icons.play_circle_outline, size: 64, color: Colors.white54)))
+                            : _buildCloudinaryPlayer()),
+                      ),
+                    ),
+            ),
+          ),
+
+          // Native Control Toolbar
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: context.backgroundColor,
+              border: Border(bottom: BorderSide(color: context.borderColor)),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Play / Pause',
+                  icon: const Icon(Icons.play_circle_fill_rounded, size: 28),
+                  color: context.primaryColor,
+                  onPressed: _togglePlayPause,
+                ),
+                IconButton(
+                  tooltip: l10n.videoRewind10,
+                  icon: const Icon(Icons.replay_10_rounded),
+                  onPressed: () => _seekRelative(-10),
+                ),
+                IconButton(
+                  tooltip: l10n.videoForward10,
+                  icon: const Icon(Icons.forward_10_rounded),
+                  onPressed: () => _seekRelative(10),
+                ),
+                const Spacer(),
+                if (_currentZoom > 1.05) ...[
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: _resetZoom,
+                    icon: const Icon(Icons.zoom_out_map_rounded, size: 16),
+                    label: Text(l10n.videoResetZoom),
+                  ),
+                ] else ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: context.borderColor.withAlpha(50),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.zoom_in_rounded, size: 14, color: context.textSecondaryColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Pinch Zoom (1x)',
+                          style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
 
@@ -280,11 +583,81 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                   video.title.isNotEmpty ? video.title : l10n.videoIntegratedTitle,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.videoSourceUrlLabel(video.url),
-                  style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
-                ),
+
+                // Deep link action for YouTube native app or source URL
+                if (video.provider == VideoProvider.youtube) ...[
+                  const SizedBox(height: 12),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () async {
+                        try {
+                          final uri = Uri.parse(video.url);
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Gagal membuka URL: $e'), backgroundColor: AppTheme.error),
+                            );
+                          }
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withAlpha(15),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.red.withAlpha(60)),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.red,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.videoOpenInYoutubeApp,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                      color: Colors.red,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    l10n.videoOpenInYoutubeAppSub,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: context.textSecondaryColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.open_in_new_rounded, size: 18, color: Colors.red),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.videoSourceUrlLabel(video.url),
+                    style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
+                  ),
+                ],
+
                 if (video.description.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
@@ -307,6 +680,139 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                     ),
                   ),
                 ],
+
+                // Timestamped Notes Section
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.bookmark_border_rounded, size: 20, color: context.primaryColor),
+                        const SizedBox(width: 8),
+                        Text(
+                          l10n.videoNotesTitle,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
+                        if (_notes.isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: context.primaryColor.withAlpha(25),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${_notes.length}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: context.primaryColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: _showAddNoteDialog,
+                      icon: const Icon(Icons.add_rounded, size: 16),
+                      label: FutureBuilder<int>(
+                        future: _getCurrentSeconds(),
+                        builder: (ctx, snapshot) {
+                          final sec = snapshot.data ?? 0;
+                          return Text(l10n.videoAddNoteBtn(_formatSeconds(sec)));
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (_notes.isEmpty) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: context.backgroundColor,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: context.borderColor),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.notes_rounded, size: 24, color: context.textSecondaryColor),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            l10n.videoNoNotes,
+                            style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  ..._notes.map((note) {
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: context.backgroundColor,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: context.borderColor),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: () => _seekToSecond(note.timestampSeconds),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: context.primaryColor.withAlpha(20),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.play_arrow_rounded, size: 14, color: context.primaryColor),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    note.formattedTimestamp,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: context.primaryColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              note.text,
+                              style: const TextStyle(fontSize: 13, height: 1.3),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                            color: context.textSecondaryColor,
+                            visualDensity: VisualDensity.compact,
+                            tooltip: l10n.btnDelete,
+                            onPressed: () => _deleteNote(note.id),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+
                 const SizedBox(height: 16),
                 Card(
                   child: Padding(
@@ -343,6 +849,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       builder: (ctx) => EditVideoDialog(
         initialTitle: video.title,
         initialDescription: video.description,
+        videoUrl: video.url,
         aiService: _aiService,
       ),
     );

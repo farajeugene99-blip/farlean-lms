@@ -464,6 +464,11 @@ class _PosttestScreenState extends State<PosttestScreen> {
 
   void _showResultDialog(GradeResult result) {
     final l10n = AppLocalizations.of(context);
+    final totalQ = result.totalQuestions > 0 ? result.totalQuestions : _questions.length;
+    final correctCount = result.correctCount > 0
+        ? result.correctCount
+        : (totalQ > 0 ? ((result.score / 100) * totalQ).round() : 0);
+
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -485,7 +490,7 @@ class _PosttestScreenState extends State<PosttestScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              l10n.quizPointsEarned(result.pointsEarned.toString(), result.totalPoints.toString()),
+              l10n.quizPointsEarned(correctCount.toString(), totalQ.toString()),
               style: const TextStyle(fontSize: 14),
             ),
             const SizedBox(height: 12),
@@ -587,18 +592,6 @@ class _PosttestScreenState extends State<PosttestScreen> {
                     Text(
                       l10n.quizQuestionOf(_currentQuestionIndex + 1, _questions.length),
                       style: TextStyle(fontWeight: FontWeight.bold, color: context.textSecondaryColor),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: accentColor.withAlpha(25),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        l10n.quizPoints(currentQ.points),
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: accentColor),
-                      ),
                     ),
                   ],
                 ),

@@ -134,6 +134,12 @@ abstract class AppLocalizations {
   /// **'Batal'**
   String get btnCancel;
 
+  /// Tombol hapus generik
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus'**
+  String get btnDelete;
+
   /// Tombol konfirmasi generik
   ///
   /// In id, this message translates to:
@@ -3635,7 +3641,7 @@ abstract class AppLocalizations {
   /// Rincian perolehan poin pada dialog hasil kuis
   ///
   /// In id, this message translates to:
-  /// **'Poin diperoleh: {earned} dari {total} poin'**
+  /// **'Menjawab benar {earned} dari {total} soal'**
   String quizPointsEarned(String earned, String total);
 
   /// Keterangan penutupan sesi pada dialog hasil pretest
@@ -4225,6 +4231,120 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Informasi video berhasil diperbarui'**
   String get videoEditSuccess;
+
+  /// Tombol deep link buka video di aplikasi YouTube native
+  ///
+  /// In id, this message translates to:
+  /// **'Buka di Aplikasi YouTube'**
+  String get videoOpenInYoutubeApp;
+
+  /// Subjudul penjelasan fitur aplikasi YouTube native
+  ///
+  /// In id, this message translates to:
+  /// **'Mendukung resolusi HD, terjemahan otomatis, dan tampilan penuh'**
+  String get videoOpenInYoutubeAppSub;
+
+  /// Tombol mundur 10 detik player
+  ///
+  /// In id, this message translates to:
+  /// **'Mundur 10 detik'**
+  String get videoRewind10;
+
+  /// Tombol maju 10 detik player
+  ///
+  /// In id, this message translates to:
+  /// **'Maju 10 detik'**
+  String get videoForward10;
+
+  /// Tombol mereset pembesaran video ke 1x
+  ///
+  /// In id, this message translates to:
+  /// **'Reset Zoom (1x)'**
+  String get videoResetZoom;
+
+  /// Judul seksi catatan berwaktu video
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan Waktu Saya'**
+  String get videoNotesTitle;
+
+  /// Tombol menambah catatan berwaktu baru
+  ///
+  /// In id, this message translates to:
+  /// **'Tandai Detik Ini ({time})'**
+  String videoAddNoteBtn(String time);
+
+  /// Placeholder input catatan berwaktu
+  ///
+  /// In id, this message translates to:
+  /// **'Tulis catatan untuk momen ini...'**
+  String get videoNoteHint;
+
+  /// Judul dialog penambahan catatan berwaktu
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah Catatan ({time})'**
+  String videoNoteAddDialogTitle(String time);
+
+  /// Pesan saat belum ada catatan berwaktu yang dibuat
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada catatan. Tandai detik video penting untuk dipelajari kembali.'**
+  String get videoNoNotes;
+
+  /// Konfirmasi penghapusan catatan berwaktu
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus catatan ini?'**
+  String get videoDeleteNoteConfirm;
+
+  /// Notifikasi sukses menyimpan catatan
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan berhasil disimpan'**
+  String get videoNoteSaved;
+
+  /// Notifikasi sukses menghapus catatan
+  ///
+  /// In id, this message translates to:
+  /// **'Catatan berhasil dihapus'**
+  String get videoNoteDeleted;
+
+  /// Tombol mengambil info video dari oEmbed YouTube
+  ///
+  /// In id, this message translates to:
+  /// **'Ambil Info YouTube'**
+  String get videoFetchYoutubeInfo;
+
+  /// Pesan loading saat mengambil info video YouTube
+  ///
+  /// In id, this message translates to:
+  /// **'Mengambil info video...'**
+  String get videoFetchingInfo;
+
+  /// Notifikasi sukses auto-fetch oEmbed YouTube
+  ///
+  /// In id, this message translates to:
+  /// **'Judul berhasil diambil dari YouTube'**
+  String get videoFetchSuccess;
+
+  /// Pesan error gagal fetch info YouTube
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal mengambil info YouTube: {error}'**
+  String videoFetchFailed(String error);
+
+  /// Hint input judul video
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan judul video pembelajaran'**
+  String get videoTitleHint;
+
+  /// Validasi judul video wajib diisi
+  ///
+  /// In id, this message translates to:
+  /// **'Judul video wajib diisi'**
+  String get videoTitleRequired;
 
   /// Judul status pendaftaran kelas pending
   ///

@@ -477,6 +477,11 @@ class _PretestScreenState extends State<PretestScreen> {
 
   Future<void> _showResultDialog(GradeResult gradeResult) async {
     final l10n = AppLocalizations.of(context);
+    final totalQ = gradeResult.totalQuestions > 0 ? gradeResult.totalQuestions : _questions.length;
+    final correctCount = gradeResult.correctCount > 0
+        ? gradeResult.correctCount
+        : (totalQ > 0 ? ((gradeResult.score / 100) * totalQ).round() : 0);
+
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -502,7 +507,7 @@ class _PretestScreenState extends State<PretestScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              l10n.quizPointsEarned(gradeResult.pointsEarned.toString(), gradeResult.totalPoints.toString()),
+              l10n.quizPointsEarned(correctCount.toString(), totalQ.toString()),
               style: TextStyle(fontSize: 13, color: context.textSecondaryColor),
             ),
             const SizedBox(height: 12),
@@ -620,11 +625,6 @@ class _PretestScreenState extends State<PretestScreen> {
                           color: AppTheme.secondary,
                         ),
                       ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      l10n.quizPoints(question.points),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),

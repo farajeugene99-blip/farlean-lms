@@ -19,6 +19,9 @@
   "btnCancel": "Batal",
   "@btnCancel": { "description": "Tombol batal generik" },
 
+  "btnDelete": "Hapus",
+  "@btnDelete": { "description": "Tombol hapus generik" },
+
   "btnConfirm": "Konfirmasi",
   "@btnConfirm": { "description": "Tombol konfirmasi generik" },
 
@@ -2253,7 +2256,7 @@
     }
   },
 
-  "quizPointsEarned": "Poin diperoleh: {earned} dari {total} poin",
+  "quizPointsEarned": "Menjawab benar {earned} dari {total} soal",
   "@quizPointsEarned": {
     "description": "Rincian perolehan poin pada dialog hasil kuis",
     "placeholders": {
@@ -2626,6 +2629,78 @@
 
   "videoEditSuccess": "Informasi video berhasil diperbarui",
   "@videoEditSuccess": { "description": "Notifikasi sukses update video" },
+
+  "videoOpenInYoutubeApp": "Buka di Aplikasi YouTube",
+  "@videoOpenInYoutubeApp": { "description": "Tombol deep link buka video di aplikasi YouTube native" },
+
+  "videoOpenInYoutubeAppSub": "Mendukung resolusi HD, terjemahan otomatis, dan tampilan penuh",
+  "@videoOpenInYoutubeAppSub": { "description": "Subjudul penjelasan fitur aplikasi YouTube native" },
+
+  "videoRewind10": "Mundur 10 detik",
+  "@videoRewind10": { "description": "Tombol mundur 10 detik player" },
+
+  "videoForward10": "Maju 10 detik",
+  "@videoForward10": { "description": "Tombol maju 10 detik player" },
+
+  "videoResetZoom": "Reset Zoom (1x)",
+  "@videoResetZoom": { "description": "Tombol mereset pembesaran video ke 1x" },
+
+  "videoNotesTitle": "Catatan Waktu Saya",
+  "@videoNotesTitle": { "description": "Judul seksi catatan berwaktu video" },
+
+  "videoAddNoteBtn": "Tandai Detik Ini ({time})",
+  "@videoAddNoteBtn": {
+    "description": "Tombol menambah catatan berwaktu baru",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+
+  "videoNoteHint": "Tulis catatan untuk momen ini...",
+  "@videoNoteHint": { "description": "Placeholder input catatan berwaktu" },
+
+  "videoNoteAddDialogTitle": "Tambah Catatan ({time})",
+  "@videoNoteAddDialogTitle": {
+    "description": "Judul dialog penambahan catatan berwaktu",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+
+  "videoNoNotes": "Belum ada catatan. Tandai detik video penting untuk dipelajari kembali.",
+  "@videoNoNotes": { "description": "Pesan saat belum ada catatan berwaktu yang dibuat" },
+
+  "videoDeleteNoteConfirm": "Hapus catatan ini?",
+  "@videoDeleteNoteConfirm": { "description": "Konfirmasi penghapusan catatan berwaktu" },
+
+  "videoNoteSaved": "Catatan berhasil disimpan",
+  "@videoNoteSaved": { "description": "Notifikasi sukses menyimpan catatan" },
+
+  "videoNoteDeleted": "Catatan berhasil dihapus",
+  "@videoNoteDeleted": { "description": "Notifikasi sukses menghapus catatan" },
+
+  "videoFetchYoutubeInfo": "Ambil Info YouTube",
+  "@videoFetchYoutubeInfo": { "description": "Tombol mengambil info video dari oEmbed YouTube" },
+
+  "videoFetchingInfo": "Mengambil info video...",
+  "@videoFetchingInfo": { "description": "Pesan loading saat mengambil info video YouTube" },
+
+  "videoFetchSuccess": "Judul berhasil diambil dari YouTube",
+  "@videoFetchSuccess": { "description": "Notifikasi sukses auto-fetch oEmbed YouTube" },
+
+  "videoFetchFailed": "Gagal mengambil info YouTube: {error}",
+  "@videoFetchFailed": {
+    "description": "Pesan error gagal fetch info YouTube",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+
+  "videoTitleHint": "Masukkan judul video pembelajaran",
+  "@videoTitleHint": { "description": "Hint input judul video" },
+
+  "videoTitleRequired": "Judul video wajib diisi",
+  "@videoTitleRequired": { "description": "Validasi judul video wajib diisi" },
 
   "classPendingTitle": "Pendaftaran Menunggu Persetujuan",
   "@classPendingTitle": { "description": "Judul status pendaftaran kelas pending" },

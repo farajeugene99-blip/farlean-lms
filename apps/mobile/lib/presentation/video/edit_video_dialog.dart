@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../services/ai_service.dart';
+import '../../services/youtube_oembed_service.dart';
 
 class VideoFormData {
   final String title;
@@ -16,12 +17,14 @@ class VideoFormData {
 class EditVideoDialog extends StatefulWidget {
   final String initialTitle;
   final String initialDescription;
+  final String? videoUrl;
   final AiService aiService;
 
   const EditVideoDialog({
     super.key,
     required this.initialTitle,
     required this.initialDescription,
+    this.videoUrl,
     required this.aiService,
   });
 
@@ -31,9 +34,11 @@ class EditVideoDialog extends StatefulWidget {
 
 class _EditVideoDialogState extends State<EditVideoDialog> {
   final _formKey = GlobalKey<FormState>();
+  final YoutubeOembedService _oembedService = YoutubeOembedService();
   late final TextEditingController _titleController;
   late final TextEditingController _descController;
   bool _isDrafting = false;
+  bool _isFetchingTitle = false;
 
   @override
   void initState() {
@@ -47,6 +52,39 @@ class _EditVideoDialogState extends State<EditVideoDialog> {
     _titleController.dispose();
     _descController.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchYoutubeTitle() async {
+    final url = widget.videoUrl;
+    if (url == null || url.trim().isEmpty) return;
+    setState(() => _isFetchingTitle = true);
+    final l10n = AppLocalizations.of(context);
+    try {
+      final title = await _oembedService.fetchVideoTitle(url);
+      if (mounted) {
+        setState(() => _isFetchingTitle = false);
+        if (title != null && title.isNotEmpty) {
+          _titleController.text = title;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.videoFetchSuccess), backgroundColor: AppTheme.success),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.videoFetchFailed(l10n.videoNotFound)),
+              backgroundColor: AppTheme.error,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isFetchingTitle = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.videoFetchFailed(e.toString())), backgroundColor: AppTheme.error),
+        );
+      }
+    }
   }
 
   Future<void> _requestAiDraft() async {
@@ -109,6 +147,23 @@ class _EditVideoDialogState extends State<EditVideoDialog> {
                   decoration: InputDecoration(
                     labelText: l10n.videoTitleLabel,
                     hintText: 'Contoh: Penjelasan State Management',
+                    suffixIcon: widget.videoUrl != null &&
+                            (widget.videoUrl!.contains('youtube.com') || widget.videoUrl!.contains('youtu.be'))
+                        ? (_isFetchingTitle
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                ),
+                              )
+                            : IconButton(
+                                icon: const Icon(Icons.auto_fix_high_rounded),
+                                tooltip: l10n.videoFetchYoutubeInfo,
+                                onPressed: _fetchYoutubeTitle,
+                              ))
+                        : null,
                   ),
                 ),
                 const SizedBox(height: 12),
