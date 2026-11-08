@@ -2623,4 +2623,32 @@ class AppLocalizationsId extends AppLocalizations {
   String aiTutorQuotaExceeded(int minutes) {
     return 'Batas kuota tercapai. Reset dalam $minutes menit.';
   }
+
+  @override
+  String videoTimestampMarkShort(String time) {
+    return '+ Tandai ($time)';
+  }
+
+  @override
+  String get questionBulkImportAction => 'Impor Massal';
+
+  @override
+  String get questionBulkImportTitle => 'Impor Soal Sekaligus';
+
+  @override
+  String get questionBulkImportHint =>
+      'Tempel daftar soal berformat A–E beserta KUNCI: [A-E] atau array JSON di sini...';
+
+  @override
+  String get questionBulkImportTemplateBtn => 'Lihat Contoh Format';
+
+  @override
+  String questionBulkImportValidCount(int count) {
+    return 'Terdeteksi $count soal valid dan siap disimpan.';
+  }
+
+  @override
+  String questionBulkImportSubmitBtn(int count) {
+    return 'Simpan $count Soal';
+  }
 }

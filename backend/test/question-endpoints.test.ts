@@ -613,6 +613,117 @@ async function runQuestionTests() {
     if (!res.jsonData?.qid) throw new Error('Expected qid in response');
   });
 
+  // 13. Mode Tunggal: orderIndex tersimpan dan edit soal mempertahankan order_index lama
+  await test('13. /api/save-question menyimpan orderIndex dan mempertahankan order_index lama saat edit', async () => {
+    setTokenVerifier(async () => ({
+      uid: teacherUid,
+      email: 'guru@farlean.edu',
+      email_verified: true,
+      role: 'GURU',
+    } as any));
+
+    // A. Buat soal dengan orderIndex: 7
+    const reqCreate: any = {
+      method: 'POST',
+      headers: { authorization: 'Bearer mock-guru-token' },
+      body: {
+        testId: pretestId,
+        text: 'Soal urutan 7',
+        options: ['Opsi 1', 'Opsi 2'],
+        correct_option: 0,
+        orderIndex: 7,
+      },
+    };
+    const resCreate = createMockRes();
+    await saveQuestionHandler(reqCreate, resCreate as any);
+
+    if (resCreate.statusCode !== 200) throw new Error(`Expected 200, got ${resCreate.statusCode}`);
+    const qid7 = resCreate.jsonData.qid;
+
+    const doc7 = await db.collection('pretests').doc(pretestId).collection('questions').doc(qid7).get();
+    if (doc7.data()?.order_index !== 7) {
+      throw new Error(`Expected order_index 7, got ${doc7.data()?.order_index}`);
+    }
+
+    // B. Edit soal tersebut tanpa menyertakan orderIndex (order_index lama harus dipertahankan)
+    const reqEdit: any = {
+      method: 'POST',
+      headers: { authorization: 'Bearer mock-guru-token' },
+      body: {
+        testId: pretestId,
+        qid: qid7,
+        text: 'Soal urutan 7 (diedit)',
+        options: ['Opsi 1 Rev', 'Opsi 2 Rev'],
+        correct_option: 1,
+      },
+    };
+    const resEdit = createMockRes();
+    await saveQuestionHandler(reqEdit, resEdit as any);
+
+    if (resEdit.statusCode !== 200) throw new Error(`Expected 200, got ${resEdit.statusCode}`);
+    const doc7Edited = await db.collection('pretests').doc(pretestId).collection('questions').doc(qid7).get();
+    if (doc7Edited.data()?.order_index !== 7) {
+      throw new Error(`Expected preserved order_index 7, got ${doc7Edited.data()?.order_index}`);
+    }
+  });
+
+  // 14. Mode Batch: save multiple questions in atomic batch with startOrderIndex and client qids
+  await test('14. /api/save-question mode Batch menyimpan array questions dengan startOrderIndex berurutan', async () => {
+    setTokenVerifier(async () => ({
+      uid: teacherUid,
+      email: 'guru@farlean.edu',
+      email_verified: true,
+      role: 'GURU',
+    } as any));
+
+    const clientQid1 = 'custom_qid_batch_01';
+    const clientQid2 = 'custom_qid_batch_02';
+
+    const reqBatch: any = {
+      method: 'POST',
+      headers: { authorization: 'Bearer mock-guru-token' },
+      body: {
+        testId: pretestId,
+        startOrderIndex: 11,
+        questions: [
+          {
+            qid: clientQid1,
+            text: 'Protokol apa yang bekerja pada layer Transport?',
+            options: ['IP', 'TCP', 'HTTP', 'ARP', 'ICMP'],
+            correct_option: 1,
+          },
+          {
+            qid: clientQid2,
+            text: 'Berapakah panjang alamat IPv4 dalam satuan bit?',
+            options: ['16 bit', '32 bit', '48 bit', '64 bit', '128 bit'],
+            correct_option: 1,
+          },
+        ],
+      },
+    };
+    const resBatch = createMockRes();
+    await saveQuestionHandler(reqBatch, resBatch as any);
+
+    if (resBatch.statusCode !== 200) throw new Error(`Expected 200, got ${resBatch.statusCode}: ${JSON.stringify(resBatch.jsonData)}`);
+    if (resBatch.jsonData?.count !== 2) throw new Error(`Expected count 2, got ${resBatch.jsonData?.count}`);
+
+    // Verifikasi doc 1 di Firestore
+    const doc1 = await db.collection('pretests').doc(pretestId).collection('questions').doc(clientQid1).get();
+    if (!doc1.exists) throw new Error('Batch doc 1 was not created');
+    if (doc1.data()?.order_index !== 11) throw new Error(`Expected order_index 11, got ${doc1.data()?.order_index}`);
+    if (doc1.data()?.points !== 10) throw new Error(`Expected points 10, got ${doc1.data()?.points}`);
+
+    // Verifikasi answer key 1 di Firestore
+    const key1 = await db.collection('answer_keys').doc(pretestId).collection('items').doc(clientQid1).get();
+    if (!key1.exists) throw new Error('Answer key 1 was not created');
+    if (key1.data()?.correct_option !== 1) throw new Error(`Expected correct_option 1, got ${key1.data()?.correct_option}`);
+
+    // Verifikasi doc 2 di Firestore
+    const doc2 = await db.collection('pretests').doc(pretestId).collection('questions').doc(clientQid2).get();
+    if (!doc2.exists) throw new Error('Batch doc 2 was not created');
+    if (doc2.data()?.order_index !== 12) throw new Error(`Expected order_index 12, got ${doc2.data()?.order_index}`);
+  });
+
   resetTokenVerifier();
 
   console.log(`\n========================================`);

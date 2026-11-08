@@ -2773,5 +2773,49 @@
     "placeholders": {
       "minutes": { "type": "int" }
     }
+  },
+
+  "videoTimestampMarkShort": "+ Tandai ({time})",
+  "@videoTimestampMarkShort": {
+    "description": "Tombol ringkas penanda waktu video",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+
+  "questionBulkImportAction": "Impor Massal",
+  "@questionBulkImportAction": {
+    "description": "Aksi tombol buka modal impor massal soal"
+  },
+
+  "questionBulkImportTitle": "Impor Soal Sekaligus",
+  "@questionBulkImportTitle": {
+    "description": "Judul dialog modal impor massal soal"
+  },
+
+  "questionBulkImportHint": "Tempel daftar soal berformat A–E beserta KUNCI: [A-E] atau array JSON di sini...",
+  "@questionBulkImportHint": {
+    "description": "Hint input teks impor soal massal"
+  },
+
+  "questionBulkImportTemplateBtn": "Lihat Contoh Format",
+  "@questionBulkImportTemplateBtn": {
+    "description": "Tombol untuk menyisipkan format contoh soal"
+  },
+
+  "questionBulkImportValidCount": "Terdeteksi {count} soal valid dan siap disimpan.",
+  "@questionBulkImportValidCount": {
+    "description": "Label jumlah soal yang valid terdeteksi",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "questionBulkImportSubmitBtn": "Simpan {count} Soal",
+  "@questionBulkImportSubmitBtn": {
+    "description": "Tombol konfirmasi simpan seluruh soal massal",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
   }
 }

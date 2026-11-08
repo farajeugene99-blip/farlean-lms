@@ -2626,4 +2626,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String aiTutorQuotaExceeded(int minutes) {
     return 'Quota limit reached. Resets in $minutes minutes.';
   }
+
+  @override
+  String videoTimestampMarkShort(String time) {
+    return '+ Mark ($time)';
+  }
+
+  @override
+  String get questionBulkImportAction => 'Bulk Import';
+
+  @override
+  String get questionBulkImportTitle => 'Bulk Import Questions';
+
+  @override
+  String get questionBulkImportHint =>
+      'Paste questions formatted with A–E options and ANSWER: [A-E] or JSON array here...';
+
+  @override
+  String get questionBulkImportTemplateBtn => 'Insert Sample Format';
+
+  @override
+  String questionBulkImportValidCount(int count) {
+    return 'Detected $count valid questions ready to save.';
+  }
+
+  @override
+  String questionBulkImportSubmitBtn(int count) {
+    return 'Save $count Questions';
+  }
 }

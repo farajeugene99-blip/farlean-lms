@@ -15,7 +15,8 @@ import deleteQuestionHandler from './_handlers/delete-question';
  * 3. Fallback signature payload body
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const action = (req.query.__action || req.query.action) as string | undefined;
+  const query = req.query || {};
+  const action = (query.__action || query.action) as string | undefined;
   const url = req.url || '';
 
   if (action === 'delete-question' || url.includes('delete-question')) {
@@ -32,8 +33,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return deleteQuestionHandler(req, res);
   }
 
-  // Default ke save-question jika memiliki text atau options
-  if (body.text !== undefined || body.options !== undefined || body.testId !== undefined) {
+  // Default ke save-question jika memiliki text, options, atau questions
+  if (body.text !== undefined || body.options !== undefined || body.testId !== undefined || Array.isArray(body.questions)) {
     return saveQuestionHandler(req, res);
   }
 

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/l10n/generated/app_localizations.dart';
+import 'package:mobile/models/video_item.dart';
 import 'package:mobile/presentation/video/edit_video_dialog.dart';
+import 'package:mobile/presentation/video/video_player_screen.dart';
 import 'package:mobile/services/ai_service.dart';
 
 class _FakeAiServiceForVideo extends AiService {
@@ -58,6 +60,69 @@ void main() {
       expect(find.text('Edit Video Pembelajaran'), findsOneWidget);
       expect(find.text('Bantu Buat Draf (AI)'), findsOneWidget);
       expect(find.text('Deskripsi Video'), findsOneWidget);
+    });
+
+    testWidgets('VideoPlayerScreen sticky header & notes section do NOT throw RenderFlex overflow on narrow 320px screen', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      const testVideo = VideoItem(
+        id: 'vid_yt_sticky',
+        meetingId: 'meet_1',
+        classId: 'cls_1',
+        title: 'Video Pembelajaran CCNA',
+        url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        provider: VideoProvider.youtube,
+        description: 'Penjelasan materi routing dan switching untuk ujian sertifikasi.',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          locale: const Locale('id'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+            ),
+            child: VideoPlayerScreen(
+              videoId: 'vid_yt_sticky',
+              initialVideo: testVideo,
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Catatan Waktu Saya'), findsOneWidget);
+      expect(find.textContaining('+ Tandai'), findsOneWidget);
+
+      // Verifikasi keyboard handling: saat viewInsets.bottom > 0, tidak ada overflow
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          locale: const Locale('id'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              viewInsets: EdgeInsets.only(bottom: 280),
+            ),
+            child: VideoPlayerScreen(
+              videoId: 'vid_yt_sticky',
+              initialVideo: testVideo,
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
   });
 }

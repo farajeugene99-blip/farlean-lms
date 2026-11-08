@@ -4447,6 +4447,48 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Batas kuota tercapai. Reset dalam {minutes} menit.'**
   String aiTutorQuotaExceeded(int minutes);
+
+  /// Tombol ringkas penanda waktu video
+  ///
+  /// In id, this message translates to:
+  /// **'+ Tandai ({time})'**
+  String videoTimestampMarkShort(String time);
+
+  /// Aksi tombol buka modal impor massal soal
+  ///
+  /// In id, this message translates to:
+  /// **'Impor Massal'**
+  String get questionBulkImportAction;
+
+  /// Judul dialog modal impor massal soal
+  ///
+  /// In id, this message translates to:
+  /// **'Impor Soal Sekaligus'**
+  String get questionBulkImportTitle;
+
+  /// Hint input teks impor soal massal
+  ///
+  /// In id, this message translates to:
+  /// **'Tempel daftar soal berformat A–E beserta KUNCI: [A-E] atau array JSON di sini...'**
+  String get questionBulkImportHint;
+
+  /// Tombol untuk menyisipkan format contoh soal
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat Contoh Format'**
+  String get questionBulkImportTemplateBtn;
+
+  /// Label jumlah soal yang valid terdeteksi
+  ///
+  /// In id, this message translates to:
+  /// **'Terdeteksi {count} soal valid dan siap disimpan.'**
+  String questionBulkImportValidCount(int count);
+
+  /// Tombol konfirmasi simpan seluruh soal massal
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan {count} Soal'**
+  String questionBulkImportSubmitBtn(int count);
 }
 
 class _AppLocalizationsDelegate

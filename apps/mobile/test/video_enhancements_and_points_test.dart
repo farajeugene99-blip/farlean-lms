@@ -155,7 +155,7 @@ void main() {
 
       // 3. Verifikasi Seksi Catatan Waktu
       expect(find.text('Catatan Waktu Saya'), findsOneWidget);
-      expect(find.textContaining('Tandai Detik Ini'), findsOneWidget);
+      expect(find.textContaining('+ Tandai'), findsOneWidget);
       expect(find.text('Belum ada catatan. Tandai detik video penting untuk dipelajari kembali.'), findsOneWidget);
     });
 

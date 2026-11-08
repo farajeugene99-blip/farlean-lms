@@ -782,5 +782,12 @@
   "completeProfileSubmitBtn": "Save & Continue",
   "completeProfileSuccess": "Profile completed successfully! Welcome to Farlean LMS.",
   "aiTutorQuotaSubtitle": "Remaining quota: {quota} (Session: {burst}, Daily: {daily})",
-  "aiTutorQuotaExceeded": "Quota limit reached. Resets in {minutes} minutes."
+  "aiTutorQuotaExceeded": "Quota limit reached. Resets in {minutes} minutes.",
+  "videoTimestampMarkShort": "+ Mark ({time})",
+  "questionBulkImportAction": "Bulk Import",
+  "questionBulkImportTitle": "Bulk Import Questions",
+  "questionBulkImportHint": "Paste questions formatted with A–E options and ANSWER: [A-E] or JSON array here...",
+  "questionBulkImportTemplateBtn": "Insert Sample Format",
+  "questionBulkImportValidCount": "Detected {count} valid questions ready to save.",
+  "questionBulkImportSubmitBtn": "Save {count} Questions"
 }

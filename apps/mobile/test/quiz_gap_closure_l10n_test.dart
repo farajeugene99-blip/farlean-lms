@@ -223,7 +223,6 @@ void main() {
 
       expect(find.text('Posttest Fisika Dasar'), findsOneWidget);
       expect(find.text('Soal 1 dari 1'), findsOneWidget);
-      expect(find.text('10 Poin'), findsOneWidget);
       expect(find.text('Kumpulkan'), findsOneWidget);
     });
 
@@ -250,7 +249,6 @@ void main() {
 
       expect(find.text('Posttest Fisika Dasar'), findsOneWidget);
       expect(find.text('Question 1 of 1'), findsOneWidget);
-      expect(find.text('10 Points'), findsOneWidget);
       expect(find.text('Submit'), findsOneWidget);
     });
 

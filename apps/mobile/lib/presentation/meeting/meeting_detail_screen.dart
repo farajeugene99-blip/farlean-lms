@@ -21,6 +21,7 @@ import '../../repositories/pretest_repository.dart';
 import '../../repositories/video_repository.dart';
 import '../../services/auth_provider.dart';
 import '../../services/youtube_oembed_service.dart';
+import '../../utils/question_bulk_parser.dart';
 import '../ai/ai_tutor_screen.dart';
 import '../class/create_assignment_dialog.dart';
 import '../common/error_view.dart';
@@ -1564,16 +1565,33 @@ class _ManageQuestionsSheetState extends State<_ManageQuestionsSheet> {
     }
   }
 
-  Future<void> _openEditor(Question? existing) async {
+  Future<void> _openEditor(Question? existing, {int? visualIndex, int? nextIndex}) async {
     await showDialog(
       context: context,
       barrierDismissible: false,
       builder: (dlgCtx) => _QuestionEditorDialog(
         testId: widget.testId,
         existing: existing,
+        visualIndex: visualIndex,
+        nextIndex: nextIndex,
         isPretest: widget.isPretest,
         pretestRepository: widget.pretestRepository,
         posttestRepository: widget.posttestRepository,
+        onSaved: _reloadQuestions,
+      ),
+    );
+  }
+
+  Future<void> _openBulkImportDialog(int currentQuestionCount) async {
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dlgCtx) => _BulkQuestionImportDialog(
+        testId: widget.testId,
+        isPretest: widget.isPretest,
+        pretestRepository: widget.pretestRepository,
+        posttestRepository: widget.posttestRepository,
+        currentQuestionCount: currentQuestionCount,
         onSaved: _reloadQuestions,
       ),
     );
@@ -1592,8 +1610,31 @@ class _ManageQuestionsSheetState extends State<_ManageQuestionsSheet> {
         return FutureBuilder<List<Question>>(
           future: _questionsFuture,
           builder: (context, snapshot) {
-            final questions = snapshot.data ?? [];
+            final rawQuestions = snapshot.data ?? [];
             final isLoading = snapshot.connectionState == ConnectionState.waiting;
+
+            final sortedQuestions = List<Question>.from(rawQuestions);
+            sortedQuestions.sort((a, b) {
+              if (a.orderIndex > 0 && b.orderIndex > 0) {
+                final cmp = a.orderIndex.compareTo(b.orderIndex);
+                if (cmp != 0) return cmp;
+              } else if (a.orderIndex > 0) {
+                return -1;
+              } else if (b.orderIndex > 0) {
+                return 1;
+              }
+
+              if (a.createdAt != null && b.createdAt != null) {
+                final cmp = a.createdAt!.compareTo(b.createdAt!);
+                if (cmp != 0) return cmp;
+              } else if (a.createdAt != null) {
+                return -1;
+              } else if (b.createdAt != null) {
+                return 1;
+              }
+
+              return a.id.compareTo(b.id);
+            });
 
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -1653,7 +1694,7 @@ class _ManageQuestionsSheetState extends State<_ManageQuestionsSheet> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              l10n.meetingQuestionCountActive(questions.length),
+                              l10n.meetingQuestionCountActive(sortedQuestions.length),
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: AppTheme.textSecondary,
                                 fontWeight: FontWeight.w600,
@@ -1683,7 +1724,15 @@ class _ManageQuestionsSheetState extends State<_ManageQuestionsSheet> {
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         ),
-                        onPressed: () => _openEditor(null),
+                        onPressed: () => _openEditor(null, nextIndex: sortedQuestions.length + 1),
+                      ),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.upload_file_rounded, size: 18),
+                        label: Text(l10n.questionBulkImportAction),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        ),
+                        onPressed: () => _openBulkImportDialog(sortedQuestions.length),
                       ),
                       if (_status == ContentStatus.draft)
                         ElevatedButton.icon(
@@ -1700,14 +1749,14 @@ class _ManageQuestionsSheetState extends State<_ManageQuestionsSheet> {
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           ),
-                          onPressed: _isPublishing ? null : () => _publish(questions),
+                          onPressed: _isPublishing ? null : () => _publish(sortedQuestions),
                         ),
                     ],
                   ),
                   const Divider(height: 24),
                   if (isLoading)
                     const Expanded(child: Center(child: CircularProgressIndicator()))
-                  else if (questions.isEmpty)
+                  else if (sortedQuestions.isEmpty)
                     Expanded(
                       child: Center(
                         child: Column(
@@ -1730,165 +1779,158 @@ class _ManageQuestionsSheetState extends State<_ManageQuestionsSheet> {
                     )
                   else
                     Expanded(
-                      child: Builder(
-                        builder: (context) {
-                          final sortedQuestions = List<Question>.from(questions);
-                          sortedQuestions.sort((a, b) => a.id.compareTo(b.id));
-
-                          return ListView.separated(
-                            controller: scrollController,
-                            itemCount: sortedQuestions.length,
-                            separatorBuilder: (context, index) => const SizedBox(height: 10),
-                            itemBuilder: (context, idx) {
-                              final q = sortedQuestions[idx];
-                              return Card(
-                                elevation: 1,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  side: BorderSide(color: context.borderColor),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Column(
+                      child: ListView.separated(
+                        controller: scrollController,
+                        itemCount: sortedQuestions.length,
+                        separatorBuilder: (context, index) => const SizedBox(height: 10),
+                        itemBuilder: (context, idx) {
+                          final q = sortedQuestions[idx];
+                          return Card(
+                            elevation: 1,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(color: context.borderColor),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Row(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          CircleAvatar(
-                                            radius: 12,
-                                            backgroundColor: AppTheme.primary.withAlpha(30),
-                                            child: Text(
-                                              '${idx + 1}',
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.bold,
-                                                color: AppTheme.primary,
-                                              ),
-                                            ),
+                                      CircleAvatar(
+                                        radius: 12,
+                                        backgroundColor: AppTheme.primary.withAlpha(30),
+                                        child: Text(
+                                          '${idx + 1}',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppTheme.primary,
                                           ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              q.text,
-                                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Padding(
-                                        padding: const EdgeInsets.only(left: 32),
-                                        child: Wrap(
-                                          spacing: 8,
-                                          runSpacing: 6,
-                                          children: q.options.asMap().entries.map((opt) {
-                                            final label = String.fromCharCode(65 + opt.key);
-                                            return Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                              decoration: BoxDecoration(
-                                                color: context.backgroundColor,
-                                                borderRadius: BorderRadius.circular(8),
-                                                border: Border.all(color: context.borderColor),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                                    decoration: BoxDecoration(
-                                                      color: AppTheme.primary.withAlpha(20),
-                                                      borderRadius: BorderRadius.circular(4),
-                                                    ),
-                                                    child: Text(
-                                                      label,
-                                                      style: const TextStyle(
-                                                        fontSize: 11,
-                                                        fontWeight: FontWeight.bold,
-                                                        color: AppTheme.primary,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 6),
-                                                  Flexible(
-                                                    child: Text(
-                                                      opt.value,
-                                                      style: TextStyle(fontSize: 12, color: context.textPrimaryColor),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            );
-                                          }).toList(),
                                         ),
                                       ),
-                                      const SizedBox(height: 8),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.end,
-                                        children: [
-                                          TextButton.icon(
-                                            icon: const Icon(Icons.edit_outlined, size: 16),
-                                            label: Text(l10n.meetingEditAction),
-                                            onPressed: () => _openEditor(q),
-                                          ),
-                                          TextButton.icon(
-                                            icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppTheme.error),
-                                            label: Text(l10n.meetingDeleteAction, style: const TextStyle(color: AppTheme.error)),
-                                            onPressed: () async {
-                                              final messenger = ScaffoldMessenger.of(context);
-                                              if (_status == ContentStatus.published && sortedQuestions.length <= 1) {
-                                                messenger.showSnackBar(
-                                                  SnackBar(
-                                                    content: Text(l10n.meetingCannotDeleteLastPublished),
-                                                    backgroundColor: AppTheme.error,
-                                                  ),
-                                                );
-                                                return;
-                                              }
-
-                                              final confirm = await showDialog<bool>(
-                                                context: context,
-                                                builder: (dCtx) => AlertDialog(
-                                                  title: Text(l10n.meetingDeleteQuestionConfirmTitle),
-                                                  content: Text(
-                                                    l10n.meetingDeleteQuestionConfirmBody(idx + 1),
-                                                  ),
-                                                  actions: [
-                                                    TextButton(
-                                                      onPressed: () => Navigator.pop(dCtx, false),
-                                                      child: Text(l10n.btnCancel),
-                                                    ),
-                                                    ElevatedButton(
-                                                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
-                                                      onPressed: () => Navigator.pop(dCtx, true),
-                                                      child: Text(l10n.meetingDeleteQuestionBtn),
-                                                    ),
-                                                  ],
-                                                ),
-                                              );
-                                              if (confirm == true && mounted) {
-                                                try {
-                                                  if (widget.isPretest) {
-                                                    await widget.pretestRepository.deleteQuestion(testId: widget.testId, qid: q.id);
-                                                  } else {
-                                                    await widget.posttestRepository.deleteQuestion(testId: widget.testId, qid: q.id);
-                                                  }
-                                                  _reloadQuestions();
-                                                } catch (e) {
-                                                  messenger.showSnackBar(
-                                                    SnackBar(content: Text(l10n.meetingDeleteFailed(e.toString())), backgroundColor: AppTheme.error),
-                                                  );
-                                                }
-                                              }
-                                            },
-                                          ),
-                                        ],
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          q.text,
+                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                                        ),
                                       ),
                                     ],
                                   ),
-                                ),
-                              );
-                            },
+                                  const SizedBox(height: 10),
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 32),
+                                    child: Wrap(
+                                      spacing: 8,
+                                      runSpacing: 6,
+                                      children: q.options.asMap().entries.map((opt) {
+                                        final label = String.fromCharCode(65 + opt.key);
+                                        return Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                          decoration: BoxDecoration(
+                                            color: context.backgroundColor,
+                                            borderRadius: BorderRadius.circular(8),
+                                            border: Border.all(color: context.borderColor),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                                decoration: BoxDecoration(
+                                                  color: AppTheme.primary.withAlpha(20),
+                                                  borderRadius: BorderRadius.circular(4),
+                                                ),
+                                                child: Text(
+                                                  label,
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: AppTheme.primary,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Flexible(
+                                                child: Text(
+                                                  opt.value,
+                                                  style: TextStyle(fontSize: 12, color: context.textPrimaryColor),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      TextButton.icon(
+                                        icon: const Icon(Icons.edit_outlined, size: 16),
+                                        label: Text(l10n.meetingEditAction),
+                                        onPressed: () => _openEditor(q, visualIndex: idx + 1),
+                                      ),
+                                      TextButton.icon(
+                                        icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppTheme.error),
+                                        label: Text(l10n.meetingDeleteAction, style: const TextStyle(color: AppTheme.error)),
+                                        onPressed: () async {
+                                          final messenger = ScaffoldMessenger.of(context);
+                                          if (_status == ContentStatus.published && sortedQuestions.length <= 1) {
+                                            messenger.showSnackBar(
+                                              SnackBar(
+                                                content: Text(l10n.meetingCannotDeleteLastPublished),
+                                                backgroundColor: AppTheme.error,
+                                              ),
+                                            );
+                                            return;
+                                          }
+
+                                          final confirm = await showDialog<bool>(
+                                            context: context,
+                                            builder: (dCtx) => AlertDialog(
+                                              title: Text(l10n.meetingDeleteQuestionConfirmTitle),
+                                              content: Text(
+                                                l10n.meetingDeleteQuestionConfirmBody(idx + 1),
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () => Navigator.pop(dCtx, false),
+                                                  child: Text(l10n.btnCancel),
+                                                ),
+                                                ElevatedButton(
+                                                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
+                                                  onPressed: () => Navigator.pop(dCtx, true),
+                                                  child: Text(l10n.meetingDeleteQuestionBtn),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                          if (confirm == true && mounted) {
+                                            try {
+                                              if (widget.isPretest) {
+                                                await widget.pretestRepository.deleteQuestion(testId: widget.testId, qid: q.id);
+                                              } else {
+                                                await widget.posttestRepository.deleteQuestion(testId: widget.testId, qid: q.id);
+                                              }
+                                              _reloadQuestions();
+                                            } catch (e) {
+                                              messenger.showSnackBar(
+                                                SnackBar(content: Text(l10n.meetingDeleteFailed(e.toString())), backgroundColor: AppTheme.error),
+                                              );
+                                            }
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
                           );
                         },
                       ),
@@ -1906,6 +1948,8 @@ class _ManageQuestionsSheetState extends State<_ManageQuestionsSheet> {
 class _QuestionEditorDialog extends StatefulWidget {
   final String testId;
   final Question? existing;
+  final int? visualIndex;
+  final int? nextIndex;
   final bool isPretest;
   final PretestRepository pretestRepository;
   final PosttestRepository posttestRepository;
@@ -1914,6 +1958,8 @@ class _QuestionEditorDialog extends StatefulWidget {
   const _QuestionEditorDialog({
     required this.testId,
     required this.existing,
+    this.visualIndex,
+    this.nextIndex,
     required this.isPretest,
     required this.pretestRepository,
     required this.posttestRepository,
@@ -1968,6 +2014,17 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
       ..._legacyExtraOptions,
     ];
 
+    int? resolvedOrderIndex;
+    if (widget.existing != null) {
+      if (widget.existing!.orderIndex > 0) {
+        resolvedOrderIndex = widget.existing!.orderIndex;
+      } else if (widget.visualIndex != null && widget.visualIndex! > 0) {
+        resolvedOrderIndex = widget.visualIndex!;
+      }
+    } else {
+      resolvedOrderIndex = widget.nextIndex;
+    }
+
     // Selalu gunakan bobot seragam 10 poin secara mutlak (equal weight)
     final question = Question(
       id: widget.existing?.id ?? '',
@@ -1975,6 +2032,7 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
       options: optionsList,
       points: 10,
       tag: 'general',
+      orderIndex: resolvedOrderIndex ?? 0,
     );
 
     try {
@@ -1983,12 +2041,14 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
           testId: widget.testId,
           question: question,
           correctOptionIndex: _selectedCorrectIndex,
+          orderIndex: resolvedOrderIndex,
         );
       } else {
         await widget.posttestRepository.saveQuestionAndKey(
           testId: widget.testId,
           question: question,
           correctOptionIndex: _selectedCorrectIndex,
+          orderIndex: resolvedOrderIndex,
         );
       }
       if (mounted) Navigator.pop(context);
@@ -2143,6 +2203,265 @@ class _QuestionEditorDialogState extends State<_QuestionEditorDialog> {
           child: _isSaving
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : Text(l10n.btnSave),
+        ),
+      ],
+    );
+  }
+}
+
+class _BulkQuestionImportDialog extends StatefulWidget {
+  final String testId;
+  final bool isPretest;
+  final PretestRepository pretestRepository;
+  final PosttestRepository posttestRepository;
+  final int currentQuestionCount;
+  final VoidCallback onSaved;
+
+  const _BulkQuestionImportDialog({
+    required this.testId,
+    required this.isPretest,
+    required this.pretestRepository,
+    required this.posttestRepository,
+    required this.currentQuestionCount,
+    required this.onSaved,
+  });
+
+  @override
+  State<_BulkQuestionImportDialog> createState() => _BulkQuestionImportDialogState();
+}
+
+class _BulkQuestionImportDialogState extends State<_BulkQuestionImportDialog> {
+  final TextEditingController _textController = TextEditingController();
+  BulkParseResult _parseResult = const BulkParseResult(questions: [], errors: []);
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController.addListener(_onTextChanged);
+  }
+
+  @override
+  void dispose() {
+    _textController.removeListener(_onTextChanged);
+    _textController.dispose();
+    super.dispose();
+  }
+
+  void _onTextChanged() {
+    final text = _textController.text;
+    if (text.trim().isEmpty) {
+      if (mounted) {
+        setState(() {
+          _parseResult = const BulkParseResult(questions: [], errors: []);
+        });
+      }
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _parseResult = QuestionBulkParser.parse(text);
+      });
+    }
+  }
+
+  void _insertSampleTemplate(String sample) {
+    _textController.text = sample;
+    _textController.selection = TextSelection.fromPosition(
+      TextPosition(offset: sample.length),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (!_parseResult.isValid || _isSaving) return;
+    setState(() => _isSaving = true);
+    final l10n = AppLocalizations.of(context);
+
+    try {
+      final startOrder = widget.currentQuestionCount + 1;
+      final count = widget.isPretest
+          ? await widget.pretestRepository.saveQuestionsBatch(
+              testId: widget.testId,
+              questions: _parseResult.questions,
+              startOrderIndex: startOrder,
+            )
+          : await widget.posttestRepository.saveQuestionsBatch(
+              testId: widget.testId,
+              questions: _parseResult.questions,
+              startOrderIndex: startOrder,
+            );
+
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Berhasil menyimpan $count soal secara massal.'),
+            backgroundColor: AppTheme.success,
+          ),
+        );
+        widget.onSaved();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.meetingActionFailed(e.toString())),
+            backgroundColor: AppTheme.error,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return AlertDialog(
+      title: Row(
+        children: [
+          Icon(Icons.upload_file_rounded, color: context.primaryColor),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              l10n.questionBulkImportTitle,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 600,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Mendukung format Aiken (Pilihan A–E dengan KUNCI: [A-E] atau ANSWER: [A-E]) serta array JSON.',
+                style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
+              ),
+              const SizedBox(height: 10),
+              // Template Buttons
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    ),
+                    icon: const Icon(Icons.format_list_bulleted_rounded, size: 14),
+                    label: const Text('Contoh Aiken (A–E)'),
+                    onPressed: () => _insertSampleTemplate(QuestionBulkParser.sampleAikenTemplate),
+                  ),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    ),
+                    icon: const Icon(Icons.data_object_rounded, size: 14),
+                    label: const Text('Contoh JSON'),
+                    onPressed: () => _insertSampleTemplate(QuestionBulkParser.sampleJsonTemplate),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _textController,
+                maxLines: 10,
+                decoration: InputDecoration(
+                  hintText: l10n.questionBulkImportHint,
+                  border: const OutlineInputBorder(),
+                  contentPadding: const EdgeInsets.all(12),
+                ),
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              // Real-time Preview / Error Card
+              if (_textController.text.trim().isNotEmpty) ...[
+                if (_parseResult.hasErrors) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.error.withAlpha(20),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.error.withAlpha(80)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.error_outline_rounded, size: 16, color: AppTheme.error),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Ditemukan ${_parseResult.errors.length} masalah:',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.error),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        ..._parseResult.errors.map((err) => Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text('• $err', style: const TextStyle(fontSize: 11, color: AppTheme.error)),
+                        )),
+                      ],
+                    ),
+                  ),
+                ] else if (_parseResult.isValid) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.success.withAlpha(20),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.success.withAlpha(80)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.check_circle_outline_rounded, size: 18, color: AppTheme.success),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.questionBulkImportValidCount(_parseResult.questions.length),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.success),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.pop(context),
+          child: Text(l10n.btnCancel),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.primary,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: (_parseResult.isValid && !_isSaving) ? _submit : null,
+          child: _isSaving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : Text(
+                  _parseResult.questions.isNotEmpty
+                      ? l10n.questionBulkImportSubmitBtn(_parseResult.questions.length)
+                      : l10n.questionBulkImportAction,
+                ),
         ),
       ],
     );

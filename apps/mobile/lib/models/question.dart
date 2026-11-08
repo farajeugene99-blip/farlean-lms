@@ -28,6 +28,8 @@ class Question {
   final String tag;
   final int version;
   final bool deleted;
+  final int orderIndex;
+  final DateTime? createdAt;
 
   const Question({
     required this.id,
@@ -38,6 +40,8 @@ class Question {
     this.tag = 'general',
     this.version = 1,
     this.deleted = false,
+    this.orderIndex = 0,
+    this.createdAt,
   });
 
   factory Question.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -53,6 +57,16 @@ class Question {
       }
     }
 
+    DateTime? parseDate(dynamic val) {
+      if (val is Timestamp) return val.toDate();
+      if (val is String) return DateTime.tryParse(val);
+      if (val is int) return DateTime.fromMillisecondsSinceEpoch(val);
+      return null;
+    }
+
+    final rawOrderIndex = map['order_index'] ?? map['orderIndex'];
+    final int parsedOrderIndex = (rawOrderIndex is num) ? rawOrderIndex.toInt() : 0;
+
     return Question(
       id: id,
       text: map['text'] as String? ?? '',
@@ -62,6 +76,8 @@ class Question {
       tag: map['tag'] as String? ?? 'general',
       version: (map['version'] as num?)?.toInt() ?? 1,
       deleted: map['deleted'] == true,
+      orderIndex: parsedOrderIndex,
+      createdAt: parseDate(map['created_at'] ?? map['createdAt']),
     );
   }
 
@@ -74,6 +90,34 @@ class Question {
       'tag': tag,
       'version': version,
       'deleted': deleted,
+      'order_index': orderIndex,
+      if (createdAt != null) 'created_at': Timestamp.fromDate(createdAt!),
     };
+  }
+
+  Question copyWith({
+    String? id,
+    String? text,
+    QuestionType? type,
+    List<String>? options,
+    int? points,
+    String? tag,
+    int? version,
+    bool? deleted,
+    int? orderIndex,
+    DateTime? createdAt,
+  }) {
+    return Question(
+      id: id ?? this.id,
+      text: text ?? this.text,
+      type: type ?? this.type,
+      options: options ?? this.options,
+      points: points ?? this.points,
+      tag: tag ?? this.tag,
+      version: version ?? this.version,
+      deleted: deleted ?? this.deleted,
+      orderIndex: orderIndex ?? this.orderIndex,
+      createdAt: createdAt ?? this.createdAt,
+    );
   }
 }

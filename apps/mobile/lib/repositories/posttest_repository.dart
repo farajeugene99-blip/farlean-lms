@@ -8,6 +8,7 @@ import '../core/config/api_config.dart';
 import '../models/content_status.dart';
 import '../models/posttest.dart';
 import '../models/question.dart';
+import '../utils/question_bulk_parser.dart';
 
 class PosttestRepository {
   final FirebaseFirestore? _firestore;
@@ -148,6 +149,7 @@ class PosttestRepository {
     required Question question,
     required int correctOptionIndex,
     String? explanation,
+    int? orderIndex,
   }) async {
     if (question.text.trim().isEmpty) {
       throw ArgumentError('Teks pertanyaan tidak boleh kosong.');
@@ -164,6 +166,8 @@ class PosttestRepository {
       throw StateError('Pengguna belum terautentikasi.');
     }
 
+    final resolvedOrderIndex = orderIndex ?? (question.orderIndex > 0 ? question.orderIndex : null);
+
     final payload = {
       'testId': testId,
       if (question.id.isNotEmpty) 'qid': question.id,
@@ -172,6 +176,7 @@ class PosttestRepository {
       'correct_option': correctOptionIndex,
       'points': question.points,
       if (explanation != null && explanation.isNotEmpty) 'explanation': explanation.trim(),
+      if (resolvedOrderIndex != null) 'orderIndex': resolvedOrderIndex,
     };
 
     final response = await _httpClient.post(
@@ -192,6 +197,79 @@ class PosttestRepository {
         throw Exception('Gagal menyimpan soal posttest: HTTP ${response.statusCode}');
       }
     }
+  }
+
+  /// Menyimpan daftar soal secara massal melalui Backend API (/api/save-question)
+  /// Mendukung batch payload langsung (atomic Firestore WriteBatch)
+  /// Dilengkapi pengaman idempotensi (client qid) dan proteksi 401/403/429
+  Future<int> saveQuestionsBatch({
+    required String testId,
+    required List<QuestionDraftItem> questions,
+    int startOrderIndex = 1,
+  }) async {
+    if (questions.isEmpty) return 0;
+
+    final token = await _auth?.currentUser?.getIdToken();
+    if (token == null && Firebase.apps.isNotEmpty) {
+      throw StateError('Pengguna belum terautentikasi.');
+    }
+
+    final payload = {
+      'testId': testId,
+      'startOrderIndex': startOrderIndex,
+      'questions': questions.map((q) => q.toMap()).toList(),
+    };
+
+    final response = await _httpClient.post(
+      Uri.parse(ApiConfig.saveQuestionUrl),
+      headers: {
+        'Content-Type': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(payload),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      try {
+        final data = jsonDecode(response.body);
+        return (data['count'] as num?)?.toInt() ?? questions.length;
+      } catch (_) {
+        return questions.length;
+      }
+    }
+
+    // PENGAMAN: Jangan lakukan sequential fallback jika error 401, 403, atau 429
+    if (response.statusCode == 401 || response.statusCode == 403 || response.statusCode == 429) {
+      try {
+        final errJson = jsonDecode(response.body);
+        throw Exception(errJson['error'] ?? 'Akses ditolak atau batas kuota terlampaui (HTTP ${response.statusCode})');
+      } catch (e) {
+        if (e is Exception && !e.toString().contains('FormatException')) rethrow;
+        throw Exception('Akses ditolak atau batas kuota terlampaui (HTTP ${response.statusCode})');
+      }
+    }
+
+    // Sequential fallback: kirim satu per satu menggunakan qid stabil yang di-generate client
+    int saved = 0;
+    for (int i = 0; i < questions.length; i++) {
+      final draft = questions[i];
+      final order = startOrderIndex + i;
+      await saveQuestionAndKey(
+        testId: testId,
+        question: Question(
+          id: draft.qid,
+          text: draft.text,
+          options: draft.options,
+          points: draft.points,
+          orderIndex: order,
+        ),
+        correctOptionIndex: draft.correctOptionIndex,
+        explanation: draft.explanation,
+        orderIndex: order,
+      );
+      saved++;
+    }
+    return saved;
   }
 
   /// Menghapus soal melalui Backend API (/api/delete-question)
