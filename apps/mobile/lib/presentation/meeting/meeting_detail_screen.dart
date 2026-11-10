@@ -848,9 +848,9 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
                 }
               },
               itemBuilder: (context) => [
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'qr_attendance',
-                  child: Text('Buka Sesi QR Absensi'),
+                  child: Text(l10n.meetingMenuQrAttendance),
                 ),
                 if (meeting.status != ContentStatus.published)
                   PopupMenuItem(
@@ -2349,7 +2349,7 @@ class _BulkQuestionImportDialogState extends State<_BulkQuestionImportDialog> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Berhasil menyimpan $count soal secara massal.'),
+            content: Text(l10n.questionBulkImportSuccessToast(count)),
             backgroundColor: AppTheme.success,
           ),
         );
@@ -2393,7 +2393,7 @@ class _BulkQuestionImportDialogState extends State<_BulkQuestionImportDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Mendukung format Aiken (Pilihan A–E dengan KUNCI: [A-E] atau ANSWER: [A-E]) serta array JSON.',
+                l10n.questionBulkImportFormatSupport,
                 style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
               ),
               const SizedBox(height: 10),
@@ -2408,7 +2408,7 @@ class _BulkQuestionImportDialogState extends State<_BulkQuestionImportDialog> {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     ),
                     icon: const Icon(Icons.format_list_bulleted_rounded, size: 14),
-                    label: const Text('Contoh Aiken (A–E)'),
+                    label: Text(l10n.questionBulkImportSampleAiken),
                     onPressed: () => _insertSampleTemplate(QuestionBulkParser.sampleAikenTemplate),
                   ),
                   OutlinedButton.icon(
@@ -2417,7 +2417,7 @@ class _BulkQuestionImportDialogState extends State<_BulkQuestionImportDialog> {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     ),
                     icon: const Icon(Icons.data_object_rounded, size: 14),
-                    label: const Text('Contoh JSON'),
+                    label: Text(l10n.questionBulkImportSampleJson),
                     onPressed: () => _insertSampleTemplate(QuestionBulkParser.sampleJsonTemplate),
                   ),
                 ],
@@ -2453,7 +2453,7 @@ class _BulkQuestionImportDialogState extends State<_BulkQuestionImportDialog> {
                             const Icon(Icons.error_outline_rounded, size: 16, color: AppTheme.error),
                             const SizedBox(width: 6),
                             Text(
-                              'Ditemukan ${_parseResult.errors.length} masalah:',
+                              l10n.questionBulkImportErrorsFound(_parseResult.errors.length),
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.error),
                             ),
                           ],

@@ -139,7 +139,7 @@ void main() {
       expect(find.text('Pengantar Jaringan Komputer'), findsOneWidget);
       expect(find.text('Version 2'), findsOneWidget);
       expect(find.text('Format: DELTA'), findsOneWidget);
-      expect(find.text('Recorded as Opened'), findsOneWidget);
+      expect(find.text('Marked as Viewed'), findsOneWidget);
     });
   });
 

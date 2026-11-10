@@ -4489,6 +4489,546 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Simpan {count} Soal'**
   String questionBulkImportSubmitBtn(int count);
+
+  /// Sapaan beranda dengan nama pengguna
+  ///
+  /// In id, this message translates to:
+  /// **'Halo, {name} 👋'**
+  String dashboardGreetingWithName(String name);
+
+  /// Sapaan beranda default tanpa nama
+  ///
+  /// In id, this message translates to:
+  /// **'Halo 👋'**
+  String get dashboardGreetingDefault;
+
+  /// Subjudul motivasi untuk pengajar
+  ///
+  /// In id, this message translates to:
+  /// **'Kelola kelas dan pantau progres pembelajaran hari ini.'**
+  String get dashboardSubtitleStaff;
+
+  /// Subjudul motivasi untuk mahasiswa
+  ///
+  /// In id, this message translates to:
+  /// **'Mau belajar apa hari ini?'**
+  String get dashboardSubtitleStudent;
+
+  /// Judul seksi buku bantuan dan panduan
+  ///
+  /// In id, this message translates to:
+  /// **'Bantuan & Panduan'**
+  String get dashboardHelpAndGuide;
+
+  /// Judul error saat daftar kelas gagal dimuat
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal Memuat Kelas'**
+  String get dashboardClassLoadFailed;
+
+  /// Deskripsi error saat daftar kelas gagal dimuat
+  ///
+  /// In id, this message translates to:
+  /// **'Terjadi kesalahan saat memuat daftar kelas.'**
+  String get dashboardClassLoadErrorDesc;
+
+  /// Peringatan saat membuka kelas yang masih pending
+  ///
+  /// In id, this message translates to:
+  /// **'Permintaan bergabung masih menunggu persetujuan pengajar kelas.'**
+  String get dashboardClassPendingApprovalWarning;
+
+  /// Badge status keanggotaan kelas pending
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu Persetujuan'**
+  String get dashboardClassPendingStatus;
+
+  /// Label tombol kartu kelas berstatus pending
+  ///
+  /// In id, this message translates to:
+  /// **'Menunggu'**
+  String get dashboardClassPendingBtn;
+
+  /// Header penanda kelas aktif
+  ///
+  /// In id, this message translates to:
+  /// **'KELAS AKTIF'**
+  String get activeClassHeader;
+
+  /// Tombol ganti kelas aktif
+  ///
+  /// In id, this message translates to:
+  /// **'Ganti'**
+  String get activeClassSwitchBtn;
+
+  /// Judul sheet pemilihan kelas aktif
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih Kelas Aktif'**
+  String get activeClassPickerTitle;
+
+  /// Label peran pengajar pada switcher kelas
+  ///
+  /// In id, this message translates to:
+  /// **'Pengajar'**
+  String get activeClassRoleTeacher;
+
+  /// Label peran mahasiswa pada switcher kelas
+  ///
+  /// In id, this message translates to:
+  /// **'Mahasiswa'**
+  String get activeClassRoleStudent;
+
+  /// Subjudul item kelas dengan kode dan peran
+  ///
+  /// In id, this message translates to:
+  /// **'Kode: {code} • {role}'**
+  String activeClassCodeSubtitle(String code, String role);
+
+  /// Judul banner belum ada kelas aktif
+  ///
+  /// In id, this message translates to:
+  /// **'Belum Ada Kelas Aktif'**
+  String get activeClassEmptyTitle;
+
+  /// Deskripsi banner belum ada kelas aktif
+  ///
+  /// In id, this message translates to:
+  /// **'Gabung ke kelas untuk memulai pembelajaran.'**
+  String get activeClassEmptyDesc;
+
+  /// Tombol gabung kelas pada switcher
+  ///
+  /// In id, this message translates to:
+  /// **'Gabung'**
+  String get activeClassJoinBtn;
+
+  /// Banner pemberitahuan pendaftaran kelas pending
+  ///
+  /// In id, this message translates to:
+  /// **'Pendaftaran kelas Anda sedang menunggu persetujuan pengajar.'**
+  String get activeClassPendingBanner;
+
+  /// Judul kartu progres belajar mahasiswa
+  ///
+  /// In id, this message translates to:
+  /// **'Progres Pembelajaran'**
+  String get dashboardStudentProgressTitle;
+
+  /// Label statistik materi
+  ///
+  /// In id, this message translates to:
+  /// **'Materi'**
+  String get dashboardStatMaterials;
+
+  /// Label statistik kuis
+  ///
+  /// In id, this message translates to:
+  /// **'Kuis'**
+  String get dashboardStatQuizzes;
+
+  /// Label statistik tugas
+  ///
+  /// In id, this message translates to:
+  /// **'Tugas'**
+  String get dashboardStatAssignments;
+
+  /// Label statistik nilai rata-rata
+  ///
+  /// In id, this message translates to:
+  /// **'Rata-rata'**
+  String get dashboardStatAverage;
+
+  /// Judul kartu ringkasan kelas pengajar
+  ///
+  /// In id, this message translates to:
+  /// **'Ringkasan Kelas'**
+  String get dashboardTeacherOverviewTitle;
+
+  /// Badge peran pengajar pada kartu ringkasan
+  ///
+  /// In id, this message translates to:
+  /// **'Pengajar'**
+  String get dashboardTeacherRoleBadge;
+
+  /// Label statistik jumlah pertemuan
+  ///
+  /// In id, this message translates to:
+  /// **'Pertemuan'**
+  String get dashboardStatMeetings;
+
+  /// Label statistik jumlah mahasiswa
+  ///
+  /// In id, this message translates to:
+  /// **'Mahasiswa'**
+  String get dashboardStatStudents;
+
+  /// Label statistik jumlah evaluasi
+  ///
+  /// In id, this message translates to:
+  /// **'Evaluasi'**
+  String get dashboardStatEvaluations;
+
+  /// Judul kartu tenggat waktu terdekat
+  ///
+  /// In id, this message translates to:
+  /// **'Tenggat Waktu Terdekat'**
+  String get dashboardUpcomingDeadlinesTitle;
+
+  /// Badge jumlah tenggat waktu mendatang
+  ///
+  /// In id, this message translates to:
+  /// **'{count} Mendatang'**
+  String dashboardDeadlinesUpcomingCount(int count);
+
+  /// Judul empty state saat tidak ada deadline
+  ///
+  /// In id, this message translates to:
+  /// **'Terkendali'**
+  String get dashboardDeadlinesEmptyTitle;
+
+  /// Deskripsi empty state saat tidak ada deadline
+  ///
+  /// In id, this message translates to:
+  /// **'Semua tugas dan evaluasi terkendali. Belum ada tenggat waktu terdekat.'**
+  String get dashboardDeadlinesEmptyDesc;
+
+  /// Sisa waktu deadline dalam menit
+  ///
+  /// In id, this message translates to:
+  /// **'{minutes} menit lagi'**
+  String dashboardDeadlineRemainingMinutes(int minutes);
+
+  /// Sisa waktu deadline dalam jam
+  ///
+  /// In id, this message translates to:
+  /// **'{hours} jam lagi'**
+  String dashboardDeadlineRemainingHours(int hours);
+
+  /// Sisa waktu deadline dalam hari
+  ///
+  /// In id, this message translates to:
+  /// **'{days} hari lagi'**
+  String dashboardDeadlineRemainingDays(int days);
+
+  /// Label jenis deadline tugas
+  ///
+  /// In id, this message translates to:
+  /// **'Tugas'**
+  String get deadlineTypeAssignment;
+
+  /// Label jenis deadline pretest
+  ///
+  /// In id, this message translates to:
+  /// **'Pretest'**
+  String get deadlineTypePretest;
+
+  /// Label jenis deadline posttest
+  ///
+  /// In id, this message translates to:
+  /// **'Posttest'**
+  String get deadlineTypePosttest;
+
+  /// Judul seksi fitur sorotan beranda
+  ///
+  /// In id, this message translates to:
+  /// **'Fitur Sorotan'**
+  String get dashboardHighlightFeaturesTitle;
+
+  /// Snackbar peringatan akses fitur tanpa kelas aktif
+  ///
+  /// In id, this message translates to:
+  /// **'Silakan bergabung atau pilih kelas aktif terlebih dahulu untuk mengakses fitur pembelajaran ini.'**
+  String get dashboardHighlightSelectClassPrompt;
+
+  /// Judul kartu fitur pretest
+  ///
+  /// In id, this message translates to:
+  /// **'Pretest'**
+  String get highlightFeaturePretestTitle;
+
+  /// Subjudul kartu fitur pretest
+  ///
+  /// In id, this message translates to:
+  /// **'Uji Awal'**
+  String get highlightFeaturePretestSubtitle;
+
+  /// Judul kartu fitur materi
+  ///
+  /// In id, this message translates to:
+  /// **'Materi'**
+  String get highlightFeatureMaterialsTitle;
+
+  /// Subjudul kartu fitur materi
+  ///
+  /// In id, this message translates to:
+  /// **'Bacaan Modul'**
+  String get highlightFeatureMaterialsSubtitle;
+
+  /// Judul kartu fitur video
+  ///
+  /// In id, this message translates to:
+  /// **'Video'**
+  String get highlightFeatureVideoTitle;
+
+  /// Subjudul kartu fitur video
+  ///
+  /// In id, this message translates to:
+  /// **'Media Pembelajaran'**
+  String get highlightFeatureVideoSubtitle;
+
+  /// Judul kartu fitur tugas
+  ///
+  /// In id, this message translates to:
+  /// **'Tugas'**
+  String get highlightFeatureAssignmentTitle;
+
+  /// Subjudul kartu fitur tugas
+  ///
+  /// In id, this message translates to:
+  /// **'Pengumpulan Tugas'**
+  String get highlightFeatureAssignmentSubtitle;
+
+  /// Judul kartu fitur posttest
+  ///
+  /// In id, this message translates to:
+  /// **'Posttest'**
+  String get highlightFeaturePosttestTitle;
+
+  /// Subjudul kartu fitur posttest
+  ///
+  /// In id, this message translates to:
+  /// **'Evaluasi Akhir'**
+  String get highlightFeaturePosttestSubtitle;
+
+  /// Judul kartu fitur diskusi
+  ///
+  /// In id, this message translates to:
+  /// **'Diskusi'**
+  String get highlightFeatureDiscussionTitle;
+
+  /// Subjudul kartu fitur diskusi
+  ///
+  /// In id, this message translates to:
+  /// **'Forum Kelas'**
+  String get highlightFeatureDiscussionSubtitle;
+
+  /// Pesan saat tautan lampiran materi gagal dibuka
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak dapat membuka tautan lampiran.'**
+  String get materialAttachmentOpenFailedLink;
+
+  /// Pesan saat berkas materi gagal dibuka
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal membuka berkas: {error}'**
+  String materialAttachmentOpenFailed(String error);
+
+  /// Label format dokumen materi
+  ///
+  /// In id, this message translates to:
+  /// **'DOKUMEN'**
+  String get materialFormatDocument;
+
+  /// Label fallback berkas dokumen terlampir
+  ///
+  /// In id, this message translates to:
+  /// **'Dokumen Terlampir'**
+  String get materialDocumentAttached;
+
+  /// Label fallback saat belum ada berkas di editor
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada berkas'**
+  String get materialNoFileAttached;
+
+  /// Nama default chip lampiran materi
+  ///
+  /// In id, this message translates to:
+  /// **'Lampiran'**
+  String get materialDefaultAttachmentName;
+
+  /// Menu buka sesi absensi QR pertemuan
+  ///
+  /// In id, this message translates to:
+  /// **'Buka Sesi QR Absensi'**
+  String get meetingMenuQrAttendance;
+
+  /// Pesan sukses menyimpan soal massal
+  ///
+  /// In id, this message translates to:
+  /// **'Berhasil menyimpan {count} soal secara massal.'**
+  String questionBulkImportSuccessToast(int count);
+
+  /// Keterangan format yang didukung import soal
+  ///
+  /// In id, this message translates to:
+  /// **'Mendukung format Aiken (Pilihan A–E dengan KUNCI: [A-E] atau ANSWER: [A-E]) serta array JSON.'**
+  String get questionBulkImportFormatSupport;
+
+  /// Tombol template contoh aiken
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh Aiken (A–E)'**
+  String get questionBulkImportSampleAiken;
+
+  /// Tombol template contoh JSON
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh JSON'**
+  String get questionBulkImportSampleJson;
+
+  /// Header daftar error validasi import massal
+  ///
+  /// In id, this message translates to:
+  /// **'Ditemukan {count} masalah:'**
+  String questionBulkImportErrorsFound(int count);
+
+  /// Judul dialog absensi pertemuan
+  ///
+  /// In id, this message translates to:
+  /// **'Absensi Pertemuan {number}'**
+  String qrAttendanceMeetingTitle(int number);
+
+  /// Tombol buka kamera scanner QR
+  ///
+  /// In id, this message translates to:
+  /// **'Buka Kamera / Scan QR'**
+  String get qrAttendanceScanCameraBtn;
+
+  /// Tombol pilih foto QR dari galeri
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih Foto QR dari Galeri'**
+  String get qrAttendancePickGalleryBtn;
+
+  /// Pemisah opsi kode manual
+  ///
+  /// In id, this message translates to:
+  /// **'atau masukkan kode manual'**
+  String get qrAttendanceOrManual;
+
+  /// Petunjuk input kode sesi absensi manual
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan 6-karakter Kode Sesi yang ditampilkan oleh pengajar di kelas:'**
+  String get qrAttendanceEnterCodeInstruction;
+
+  /// Tombol submit presensi kehadiran
+  ///
+  /// In id, this message translates to:
+  /// **'Catat Kehadiran'**
+  String get qrAttendanceSubmitBtn;
+
+  /// Indikator proses submit presensi
+  ///
+  /// In id, this message translates to:
+  /// **'Memproses...'**
+  String get qrAttendanceProcessingBtn;
+
+  /// Peringatan tidak menemukan kode QR di galeri
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ditemukan kode QR pada gambar yang dipilih.'**
+  String get qrAttendanceNoQrFound;
+
+  /// Peringatan QR tidak terbaca
+  ///
+  /// In id, this message translates to:
+  /// **'Data kode QR pada gambar tidak dapat dibaca.'**
+  String get qrAttendanceUnreadableQr;
+
+  /// Pesan error saat gagal proses gambar QR
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal memproses gambar: {error}'**
+  String qrAttendanceImageProcessFailed(String error);
+
+  /// Peringatan format QR tidak valid
+  ///
+  /// In id, this message translates to:
+  /// **'Format QR Code tidak dikenali sebagai sesi absensi valid.'**
+  String get qrAttendanceInvalidFormat;
+
+  /// Peringatan QR kelas berbeda
+  ///
+  /// In id, this message translates to:
+  /// **'Kode QR ini bukan untuk kelas ini.'**
+  String get qrAttendanceWrongClass;
+
+  /// Peringatan detail kode QR bukan untuk kelas ini
+  ///
+  /// In id, this message translates to:
+  /// **'Kode QR ini bukan untuk kelas ini. Pastikan Anda memindai kode QR kelas {classId}.'**
+  String qrAttendanceWrongClassDetail(String classId);
+
+  /// Peringatan QR pertemuan berbeda
+  ///
+  /// In id, this message translates to:
+  /// **'Kode QR ini untuk pertemuan yang berbeda.'**
+  String get qrAttendanceWrongMeeting;
+
+  /// Peringatan detail kode QR untuk pertemuan berbeda
+  ///
+  /// In id, this message translates to:
+  /// **'Kode QR ini untuk pertemuan yang berbeda. Pastikan Anda memindai QR Pertemuan {number}.'**
+  String qrAttendanceWrongMeetingDetail(int number);
+
+  /// Peringatan input kode sesi kosong
+  ///
+  /// In id, this message translates to:
+  /// **'Silakan masukkan Kode Sesi Absensi.'**
+  String get qrAttendanceEnterCodeWarning;
+
+  /// Peringatan sesi login kedaluwarsa saat absensi
+  ///
+  /// In id, this message translates to:
+  /// **'Sesi login telah kedaluwarsa. Silakan login ulang.'**
+  String get qrAttendanceSessionExpired;
+
+  /// Pesan sukses presensi berhasil
+  ///
+  /// In id, this message translates to:
+  /// **'Kehadiran berhasil dicatat!'**
+  String get qrAttendanceSuccessDefault;
+
+  /// Header viewfinder kamera absensi
+  ///
+  /// In id, this message translates to:
+  /// **'Pindai QR Absensi Pertemuan {number}'**
+  String qrAttendanceScanMeetingHeader(int number);
+
+  /// Pesan kamera tidak tersedia
+  ///
+  /// In id, this message translates to:
+  /// **'Akses kamera tidak tersedia atau belum diizinkan.'**
+  String get qrAttendanceCameraUnavailable;
+
+  /// Deskripsi fallback pilih dari galeri saat kamera mati
+  ///
+  /// In id, this message translates to:
+  /// **'Anda masih dapat memindai QR menggunakan foto dari galeri di bawah ini.'**
+  String get qrAttendanceCameraFallbackGalleryDesc;
+
+  /// Pesan loading pembacaan gambar galeri
+  ///
+  /// In id, this message translates to:
+  /// **'Membaca kode QR dari galeri...'**
+  String get qrAttendanceReadingGallery;
+
+  /// Tooltip matikan lampu flash
+  ///
+  /// In id, this message translates to:
+  /// **'Matikan Lampu'**
+  String get qrAttendanceTorchOnTooltip;
+
+  /// Tooltip nyalakan lampu flash
+  ///
+  /// In id, this message translates to:
+  /// **'Nyalakan Lampu'**
+  String get qrAttendanceTorchOffTooltip;
 }
 
 class _AppLocalizationsDelegate

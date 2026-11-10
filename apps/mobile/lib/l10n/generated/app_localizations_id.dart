@@ -2651,4 +2651,320 @@ class AppLocalizationsId extends AppLocalizations {
   String questionBulkImportSubmitBtn(int count) {
     return 'Simpan $count Soal';
   }
+
+  @override
+  String dashboardGreetingWithName(String name) {
+    return 'Halo, $name 👋';
+  }
+
+  @override
+  String get dashboardGreetingDefault => 'Halo 👋';
+
+  @override
+  String get dashboardSubtitleStaff =>
+      'Kelola kelas dan pantau progres pembelajaran hari ini.';
+
+  @override
+  String get dashboardSubtitleStudent => 'Mau belajar apa hari ini?';
+
+  @override
+  String get dashboardHelpAndGuide => 'Bantuan & Panduan';
+
+  @override
+  String get dashboardClassLoadFailed => 'Gagal Memuat Kelas';
+
+  @override
+  String get dashboardClassLoadErrorDesc =>
+      'Terjadi kesalahan saat memuat daftar kelas.';
+
+  @override
+  String get dashboardClassPendingApprovalWarning =>
+      'Permintaan bergabung masih menunggu persetujuan pengajar kelas.';
+
+  @override
+  String get dashboardClassPendingStatus => 'Menunggu Persetujuan';
+
+  @override
+  String get dashboardClassPendingBtn => 'Menunggu';
+
+  @override
+  String get activeClassHeader => 'KELAS AKTIF';
+
+  @override
+  String get activeClassSwitchBtn => 'Ganti';
+
+  @override
+  String get activeClassPickerTitle => 'Pilih Kelas Aktif';
+
+  @override
+  String get activeClassRoleTeacher => 'Pengajar';
+
+  @override
+  String get activeClassRoleStudent => 'Mahasiswa';
+
+  @override
+  String activeClassCodeSubtitle(String code, String role) {
+    return 'Kode: $code • $role';
+  }
+
+  @override
+  String get activeClassEmptyTitle => 'Belum Ada Kelas Aktif';
+
+  @override
+  String get activeClassEmptyDesc =>
+      'Gabung ke kelas untuk memulai pembelajaran.';
+
+  @override
+  String get activeClassJoinBtn => 'Gabung';
+
+  @override
+  String get activeClassPendingBanner =>
+      'Pendaftaran kelas Anda sedang menunggu persetujuan pengajar.';
+
+  @override
+  String get dashboardStudentProgressTitle => 'Progres Pembelajaran';
+
+  @override
+  String get dashboardStatMaterials => 'Materi';
+
+  @override
+  String get dashboardStatQuizzes => 'Kuis';
+
+  @override
+  String get dashboardStatAssignments => 'Tugas';
+
+  @override
+  String get dashboardStatAverage => 'Rata-rata';
+
+  @override
+  String get dashboardTeacherOverviewTitle => 'Ringkasan Kelas';
+
+  @override
+  String get dashboardTeacherRoleBadge => 'Pengajar';
+
+  @override
+  String get dashboardStatMeetings => 'Pertemuan';
+
+  @override
+  String get dashboardStatStudents => 'Mahasiswa';
+
+  @override
+  String get dashboardStatEvaluations => 'Evaluasi';
+
+  @override
+  String get dashboardUpcomingDeadlinesTitle => 'Tenggat Waktu Terdekat';
+
+  @override
+  String dashboardDeadlinesUpcomingCount(int count) {
+    return '$count Mendatang';
+  }
+
+  @override
+  String get dashboardDeadlinesEmptyTitle => 'Terkendali';
+
+  @override
+  String get dashboardDeadlinesEmptyDesc =>
+      'Semua tugas dan evaluasi terkendali. Belum ada tenggat waktu terdekat.';
+
+  @override
+  String dashboardDeadlineRemainingMinutes(int minutes) {
+    return '$minutes menit lagi';
+  }
+
+  @override
+  String dashboardDeadlineRemainingHours(int hours) {
+    return '$hours jam lagi';
+  }
+
+  @override
+  String dashboardDeadlineRemainingDays(int days) {
+    return '$days hari lagi';
+  }
+
+  @override
+  String get deadlineTypeAssignment => 'Tugas';
+
+  @override
+  String get deadlineTypePretest => 'Pretest';
+
+  @override
+  String get deadlineTypePosttest => 'Posttest';
+
+  @override
+  String get dashboardHighlightFeaturesTitle => 'Fitur Sorotan';
+
+  @override
+  String get dashboardHighlightSelectClassPrompt =>
+      'Silakan bergabung atau pilih kelas aktif terlebih dahulu untuk mengakses fitur pembelajaran ini.';
+
+  @override
+  String get highlightFeaturePretestTitle => 'Pretest';
+
+  @override
+  String get highlightFeaturePretestSubtitle => 'Uji Awal';
+
+  @override
+  String get highlightFeatureMaterialsTitle => 'Materi';
+
+  @override
+  String get highlightFeatureMaterialsSubtitle => 'Bacaan Modul';
+
+  @override
+  String get highlightFeatureVideoTitle => 'Video';
+
+  @override
+  String get highlightFeatureVideoSubtitle => 'Media Pembelajaran';
+
+  @override
+  String get highlightFeatureAssignmentTitle => 'Tugas';
+
+  @override
+  String get highlightFeatureAssignmentSubtitle => 'Pengumpulan Tugas';
+
+  @override
+  String get highlightFeaturePosttestTitle => 'Posttest';
+
+  @override
+  String get highlightFeaturePosttestSubtitle => 'Evaluasi Akhir';
+
+  @override
+  String get highlightFeatureDiscussionTitle => 'Diskusi';
+
+  @override
+  String get highlightFeatureDiscussionSubtitle => 'Forum Kelas';
+
+  @override
+  String get materialAttachmentOpenFailedLink =>
+      'Tidak dapat membuka tautan lampiran.';
+
+  @override
+  String materialAttachmentOpenFailed(String error) {
+    return 'Gagal membuka berkas: $error';
+  }
+
+  @override
+  String get materialFormatDocument => 'DOKUMEN';
+
+  @override
+  String get materialDocumentAttached => 'Dokumen Terlampir';
+
+  @override
+  String get materialNoFileAttached => 'Belum ada berkas';
+
+  @override
+  String get materialDefaultAttachmentName => 'Lampiran';
+
+  @override
+  String get meetingMenuQrAttendance => 'Buka Sesi QR Absensi';
+
+  @override
+  String questionBulkImportSuccessToast(int count) {
+    return 'Berhasil menyimpan $count soal secara massal.';
+  }
+
+  @override
+  String get questionBulkImportFormatSupport =>
+      'Mendukung format Aiken (Pilihan A–E dengan KUNCI: [A-E] atau ANSWER: [A-E]) serta array JSON.';
+
+  @override
+  String get questionBulkImportSampleAiken => 'Contoh Aiken (A–E)';
+
+  @override
+  String get questionBulkImportSampleJson => 'Contoh JSON';
+
+  @override
+  String questionBulkImportErrorsFound(int count) {
+    return 'Ditemukan $count masalah:';
+  }
+
+  @override
+  String qrAttendanceMeetingTitle(int number) {
+    return 'Absensi Pertemuan $number';
+  }
+
+  @override
+  String get qrAttendanceScanCameraBtn => 'Buka Kamera / Scan QR';
+
+  @override
+  String get qrAttendancePickGalleryBtn => 'Pilih Foto QR dari Galeri';
+
+  @override
+  String get qrAttendanceOrManual => 'atau masukkan kode manual';
+
+  @override
+  String get qrAttendanceEnterCodeInstruction =>
+      'Masukkan 6-karakter Kode Sesi yang ditampilkan oleh pengajar di kelas:';
+
+  @override
+  String get qrAttendanceSubmitBtn => 'Catat Kehadiran';
+
+  @override
+  String get qrAttendanceProcessingBtn => 'Memproses...';
+
+  @override
+  String get qrAttendanceNoQrFound =>
+      'Tidak ditemukan kode QR pada gambar yang dipilih.';
+
+  @override
+  String get qrAttendanceUnreadableQr =>
+      'Data kode QR pada gambar tidak dapat dibaca.';
+
+  @override
+  String qrAttendanceImageProcessFailed(String error) {
+    return 'Gagal memproses gambar: $error';
+  }
+
+  @override
+  String get qrAttendanceInvalidFormat =>
+      'Format QR Code tidak dikenali sebagai sesi absensi valid.';
+
+  @override
+  String get qrAttendanceWrongClass => 'Kode QR ini bukan untuk kelas ini.';
+
+  @override
+  String qrAttendanceWrongClassDetail(String classId) {
+    return 'Kode QR ini bukan untuk kelas ini. Pastikan Anda memindai kode QR kelas $classId.';
+  }
+
+  @override
+  String get qrAttendanceWrongMeeting =>
+      'Kode QR ini untuk pertemuan yang berbeda.';
+
+  @override
+  String qrAttendanceWrongMeetingDetail(int number) {
+    return 'Kode QR ini untuk pertemuan yang berbeda. Pastikan Anda memindai QR Pertemuan $number.';
+  }
+
+  @override
+  String get qrAttendanceEnterCodeWarning =>
+      'Silakan masukkan Kode Sesi Absensi.';
+
+  @override
+  String get qrAttendanceSessionExpired =>
+      'Sesi login telah kedaluwarsa. Silakan login ulang.';
+
+  @override
+  String get qrAttendanceSuccessDefault => 'Kehadiran berhasil dicatat!';
+
+  @override
+  String qrAttendanceScanMeetingHeader(int number) {
+    return 'Pindai QR Absensi Pertemuan $number';
+  }
+
+  @override
+  String get qrAttendanceCameraUnavailable =>
+      'Akses kamera tidak tersedia atau belum diizinkan.';
+
+  @override
+  String get qrAttendanceCameraFallbackGalleryDesc =>
+      'Anda masih dapat memindai QR menggunakan foto dari galeri di bawah ini.';
+
+  @override
+  String get qrAttendanceReadingGallery => 'Membaca kode QR dari galeri...';
+
+  @override
+  String get qrAttendanceTorchOnTooltip => 'Matikan Lampu';
+
+  @override
+  String get qrAttendanceTorchOffTooltip => 'Nyalakan Lampu';
 }

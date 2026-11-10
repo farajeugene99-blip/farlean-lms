@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/auth/role_guard.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../services/auth_provider.dart';
 import '../../../services/class_provider.dart';
 import '../../../services/dashboard_stats_service.dart';
@@ -25,6 +26,7 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
   List<DashboardDeadlineItem> _deadlines = [];
   bool _isLoading = false;
   String? _loadedClassId;
+  int _requestSeed = 0;
 
   @override
   void initState() {
@@ -51,8 +53,10 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
   }
 
   Future<void> _loadDeadlines(String? classId) async {
+    final reqId = ++_requestSeed;
+
     if (classId == null || classId.isEmpty || classId == 'default_class') {
-      if (mounted) {
+      if (mounted && reqId == _requestSeed) {
         setState(() {
           _deadlines = [];
           _isLoading = false;
@@ -77,16 +81,14 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
         uid: uid,
         isStaff: isStaff,
       );
-      if (mounted && _loadedClassId == classId) {
-        setState(() {
-          _deadlines = items;
-          _isLoading = false;
-        });
-      }
+      if (!mounted || reqId != _requestSeed) return;
+      setState(() {
+        _deadlines = items;
+        _isLoading = false;
+      });
     } catch (_) {
-      if (mounted && _loadedClassId == classId) {
-        setState(() => _isLoading = false);
-      }
+      if (!mounted || reqId != _requestSeed) return;
+      setState(() => _isLoading = false);
     }
   }
 
@@ -104,22 +106,35 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
     }
   }
 
-  String _formatDeadline(DateTime dt) {
-    return DateFormat('d MMM yyyy, HH:mm').format(dt);
+  String _formatDeadline(BuildContext context, DateTime dt) {
+    final locale = Localizations.localeOf(context).toString();
+    return DateFormat('d MMM yyyy, HH:mm', locale).format(dt);
   }
 
-  String _formatRemaining(Duration duration) {
+  String _formatRemaining(AppLocalizations l10n, Duration duration) {
     if (duration.inHours < 1) {
-      return '${duration.inMinutes} menit lagi';
+      return l10n.dashboardDeadlineRemainingMinutes(duration.inMinutes);
     } else if (duration.inHours < 24) {
-      return '${duration.inHours} jam lagi';
+      return l10n.dashboardDeadlineRemainingHours(duration.inHours);
     } else {
-      return '${duration.inDays} hari lagi';
+      return l10n.dashboardDeadlineRemainingDays(duration.inDays);
+    }
+  }
+
+  String _deadlineTypeLabel(AppLocalizations l10n, DeadlineType type) {
+    switch (type) {
+      case DeadlineType.assignment:
+        return l10n.deadlineTypeAssignment;
+      case DeadlineType.pretest:
+        return l10n.deadlineTypePretest;
+      case DeadlineType.posttest:
+        return l10n.deadlineTypePosttest;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final classProvider = context.watch<ClassProvider>();
     final activeClassId = classProvider.selectedClassId ??
         (classProvider.availableActiveClasses.length == 1
@@ -130,9 +145,11 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
       return const SizedBox.shrink();
     }
 
-    if (activeClassId != _loadedClassId && !_isLoading) {
+    if (activeClassId != _loadedClassId) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _loadDeadlines(activeClassId);
+        if (mounted && activeClassId != _loadedClassId) {
+          _loadDeadlines(activeClassId);
+        }
       });
     }
 
@@ -176,13 +193,13 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Terkendali',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    Text(
+                      l10n.dashboardDeadlinesEmptyTitle,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Semua tugas dan evaluasi terkendali. Belum ada tenggat waktu terdekat.',
+                      l10n.dashboardDeadlinesEmptyDesc,
                       style: TextStyle(fontSize: 11.5, color: context.textSecondaryColor),
                     ),
                   ],
@@ -206,7 +223,7 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
                 const Icon(Icons.alarm_rounded, color: AppTheme.warning, size: 20),
                 const SizedBox(width: 8),
                 Text(
-                  'Tenggat Waktu Terdekat',
+                  l10n.dashboardUpcomingDeadlinesTitle,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -219,7 +236,7 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    '${_deadlines.length} Mendatang',
+                    l10n.dashboardDeadlinesUpcomingCount(_deadlines.length),
                     style: const TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.bold,
@@ -265,7 +282,7 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            item.type.label,
+                            _deadlineTypeLabel(l10n, item.type),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -289,7 +306,7 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                _formatDeadline(item.deadline),
+                                _formatDeadline(context, item.deadline),
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   color: context.textSecondaryColor,
@@ -306,7 +323,7 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            _formatRemaining(item.timeRemaining),
+                            _formatRemaining(l10n, item.timeRemaining),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,

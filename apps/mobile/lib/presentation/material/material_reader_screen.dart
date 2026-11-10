@@ -299,7 +299,7 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  l10n.materialFormat(material.isDocument ? 'DOKUMEN' : material.format.toUpperCase()),
+                  l10n.materialFormat(material.isDocument ? l10n.materialFormatDocument : material.format.toUpperCase()),
                   style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
                 ),
                 const Spacer(),
@@ -443,18 +443,20 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
       if (uri != null && await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else if (context.mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Tidak dapat membuka tautan lampiran.'),
+          SnackBar(
+            content: Text(l10n.materialAttachmentOpenFailedLink),
             backgroundColor: AppTheme.error,
           ),
         );
       }
     } catch (e) {
       if (context.mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Gagal membuka berkas: $e'),
+            content: Text(l10n.materialAttachmentOpenFailed(e.toString())),
             backgroundColor: AppTheme.error,
           ),
         );

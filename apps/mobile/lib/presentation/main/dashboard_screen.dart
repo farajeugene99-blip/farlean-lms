@@ -361,12 +361,12 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
             ),
             const SizedBox(height: 16),
             Text(
-              'Gagal Memuat Kelas',
+              l10n.dashboardClassLoadFailed,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             Text(
-              classProvider.errorMessage ?? 'Terjadi kesalahan saat memuat daftar kelas.',
+              classProvider.errorMessage ?? l10n.dashboardClassLoadErrorDesc,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
@@ -384,20 +384,16 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
 
   Widget _buildGreetingHeader(BuildContext context, AuthProvider authProvider) {
     final l10n = AppLocalizations.of(context);
-    final isEn = Localizations.localeOf(context).languageCode == 'en';
     final isStaff = RoleGuard.isStaff(authProvider.appUser);
     final rawName = authProvider.appUser?.name.trim() ??
         authProvider.firebaseUser?.displayName?.trim() ??
         '';
     final firstName = rawName.isNotEmpty ? rawName.split(' ').first : '';
-    final greetingTitle = firstName.isNotEmpty ? 'Halo, $firstName 👋' : 'Halo 👋';
-    final subtitleMotivasi = isEn
-        ? (isStaff
-            ? 'Manage your classes and monitor learning progress today.'
-            : 'What would you like to learn today?')
-        : (isStaff
-            ? 'Kelola kelas dan pantau progres pembelajaran hari ini.'
-            : 'Mau belajar apa hari ini?');
+    final greetingTitle = firstName.isNotEmpty
+        ? l10n.dashboardGreetingWithName(firstName)
+        : l10n.dashboardGreetingDefault;
+    final subtitleMotivasi =
+        isStaff ? l10n.dashboardSubtitleStaff : l10n.dashboardSubtitleStudent;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 4, 2, 14),
@@ -447,7 +443,7 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
             const Icon(Icons.help_outline_rounded, color: AppTheme.secondary, size: 18),
             const SizedBox(width: 8),
             Text(
-              'Bantuan & Panduan',
+              l10n.dashboardHelpAndGuide,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -720,8 +716,8 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
                   onPressed: () {
                     if (isPending) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Permintaan bergabung masih menunggu persetujuan pengajar kelas.'),
+                        SnackBar(
+                          content: Text(l10n.dashboardClassPendingApprovalWarning),
                           backgroundColor: AppTheme.warning,
                         ),
                       );
@@ -741,7 +737,7 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
                   ),
                   child: Text(
                     isPending
-                        ? 'Menunggu'
+                        ? l10n.dashboardClassPendingBtn
                         : (isOwner ? l10n.dashboardManageClassBtn : l10n.dashboardOpenClassBtn),
                     style: const TextStyle(fontSize: 11.5),
                   ),
@@ -755,6 +751,7 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
   }
 
   Widget _buildPendingBadge(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -762,9 +759,9 @@ class _DashboardScreenState extends State<DashboardScreen> with AutomaticKeepAli
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: AppTheme.warning.withAlpha(80)),
       ),
-      child: const Text(
-        'Menunggu Persetujuan',
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.warning),
+      child: Text(
+        l10n.dashboardClassPendingStatus,
+        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.warning),
       ),
     );
   }

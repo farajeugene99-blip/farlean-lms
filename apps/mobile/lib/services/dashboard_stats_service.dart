@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import '../models/app_user.dart';
+import '../models/class_member.dart';
+import '../models/classroom.dart';
 import '../models/content_status.dart';
 import '../models/meeting.dart';
 import '../repositories/assignment_repository.dart';
@@ -307,30 +310,43 @@ class DashboardStatsService {
         _meetingRepository.getMeetingsByClass(classId, isStaff: true),
         _classRepository.getClassMembers(classId),
         _assignmentRepository.getAssignmentsByClass(classId),
+        _classRepository.getClass(classId).catchError((_) => null),
       ]);
 
       final meetings = results[0] as List<Meeting>;
-      final members = results[1] as List<dynamic>;
+      final membersRaw = results[1] as List<dynamic>;
       final assignments = results[2] as List<dynamic>;
+      final classroom = results[3] as Classroom?;
+      final teacherUid = classroom?.teacherId.trim();
 
-      final activeMeetings = meetings
-          .where((m) => m.status == ContentStatus.published || m.status == ContentStatus.scheduled)
-          .length;
+      final activeMeetingsList = meetings
+          .where((m) => m.status != ContentStatus.archived)
+          .toList();
 
-      final activeStudents = members.where((m) {
-        final status = (m.status as String? ?? '').toLowerCase();
-        final role = (m.role as String? ?? '').toUpperCase();
-        return status == 'active' && role != 'GURU' && role != 'ADMIN';
+      final activeStudents = membersRaw.where((m) {
+        if (m is ClassMember) {
+          final isDosen = m.accountType == AccountType.dosen;
+          final isOwner = teacherUid != null && teacherUid.isNotEmpty && m.uid == teacherUid;
+          return m.status == MemberStatus.active && !isDosen && !isOwner;
+        } else if (m is Map<String, dynamic>) {
+          final status = (m['status'] as String? ?? '').toLowerCase();
+          final role = (m['role'] as String? ?? m['accountType'] as String? ?? '').toUpperCase();
+          final uid = (m['uid'] as String? ?? '').trim();
+          final isDosen = role == 'GURU' || role == 'ADMIN' || role == 'DOSEN';
+          final isOwner = teacherUid != null && teacherUid.isNotEmpty && uid == teacherUid;
+          return status == 'active' && !isDosen && !isOwner;
+        }
+        return false;
       }).length;
 
       int totalEvals = 0;
-      for (final m in meetings) {
-        if (m.pretestId != null && m.pretestId!.isNotEmpty) totalEvals++;
-        if (m.posttestId != null && m.posttestId!.isNotEmpty) totalEvals++;
+      for (final m in activeMeetingsList) {
+        if (m.pretestId != null && m.pretestId!.trim().isNotEmpty) totalEvals++;
+        if (m.posttestId != null && m.posttestId!.trim().isNotEmpty) totalEvals++;
       }
 
       final stats = TeacherDashboardStats(
-        activeMeetingsCount: activeMeetings,
+        activeMeetingsCount: activeMeetingsList.length,
         activeStudentsCount: activeStudents,
         totalEvaluationsCount: totalEvals,
         totalAssignmentsCount: assignments.length,

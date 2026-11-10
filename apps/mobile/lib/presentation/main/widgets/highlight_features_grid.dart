@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../services/class_provider.dart';
 import '../../common/skeleton_box.dart';
 import '../../common/taptic_card.dart';
@@ -19,10 +20,11 @@ class HighlightFeaturesGrid extends StatelessWidget {
 
     // Semua 6 Fitur Pembelajaran terikat kelas aktif
     if (targetClassId == null || targetClassId.isEmpty || targetClassId == 'default_class') {
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Silakan bergabung atau pilih kelas aktif terlebih dahulu untuk mengakses fitur pembelajaran ini.'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text(l10n.dashboardHighlightSelectClassPrompt),
+          duration: const Duration(seconds: 2),
         ),
       );
       return;
@@ -57,40 +59,41 @@ class HighlightFeaturesGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final features = [
       _FeatureItem(
-        title: 'Pretest',
-        subtitle: 'Uji Awal',
+        title: l10n.highlightFeaturePretestTitle,
+        subtitle: l10n.highlightFeaturePretestSubtitle,
         icon: Icons.quiz_outlined,
         color: AppTheme.secondary,
       ),
       _FeatureItem(
-        title: 'Materi',
-        subtitle: 'Bacaan Modul',
+        title: l10n.highlightFeatureMaterialsTitle,
+        subtitle: l10n.highlightFeatureMaterialsSubtitle,
         icon: Icons.menu_book_rounded,
         color: AppTheme.primary,
       ),
       _FeatureItem(
-        title: 'Video',
-        subtitle: 'Media Pembelajaran',
+        title: l10n.highlightFeatureVideoTitle,
+        subtitle: l10n.highlightFeatureVideoSubtitle,
         icon: Icons.play_circle_outline_rounded,
         color: const Color(0xFFEF4444),
       ),
       _FeatureItem(
-        title: 'Tugas',
-        subtitle: 'Pengumpulan Tugas',
+        title: l10n.highlightFeatureAssignmentTitle,
+        subtitle: l10n.highlightFeatureAssignmentSubtitle,
         icon: Icons.task_alt_rounded,
         color: const Color(0xFF0284C7),
       ),
       _FeatureItem(
-        title: 'Posttest',
-        subtitle: 'Evaluasi Akhir',
+        title: l10n.highlightFeaturePosttestTitle,
+        subtitle: l10n.highlightFeaturePosttestSubtitle,
         icon: Icons.assignment_turned_in_rounded,
         color: const Color(0xFF7C3AED),
       ),
       _FeatureItem(
-        title: 'Diskusi',
-        subtitle: 'Forum Kelas',
+        title: l10n.highlightFeatureDiscussionTitle,
+        subtitle: l10n.highlightFeatureDiscussionSubtitle,
         icon: Icons.forum_rounded,
         color: const Color(0xFF0D9488),
       ),
@@ -107,7 +110,7 @@ class HighlightFeaturesGrid extends StatelessWidget {
             const Icon(Icons.stars_rounded, color: AppTheme.primary, size: 20),
             const SizedBox(width: 8),
             Text(
-              'Fitur Sorotan',
+              l10n.dashboardHighlightFeaturesTitle,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),

@@ -1094,7 +1094,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get materialRecordingProgress => 'Recording Progress...';
 
   @override
-  String get materialRecordedOpened => 'Recorded as Opened';
+  String get materialRecordedOpened => 'Marked as Viewed';
 
   @override
   String get materialNotSyncedTapRetry => 'Not Synced (Tap to retry)';
@@ -1263,7 +1263,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get materialDocumentRequired => 'Please upload a document file first.';
 
   @override
-  String get materialDocumentInstructionsTitle => 'Instructor\'s Notes';
+  String get materialDocumentInstructionsTitle => 'Instructor Notes';
 
   @override
   String get materialDocumentOpenAction => 'Open Document';
@@ -2654,4 +2654,317 @@ class AppLocalizationsEn extends AppLocalizations {
   String questionBulkImportSubmitBtn(int count) {
     return 'Save $count Questions';
   }
+
+  @override
+  String dashboardGreetingWithName(String name) {
+    return 'Hello, $name 👋';
+  }
+
+  @override
+  String get dashboardGreetingDefault => 'Hello 👋';
+
+  @override
+  String get dashboardSubtitleStaff =>
+      'Manage your classes and monitor learning progress today.';
+
+  @override
+  String get dashboardSubtitleStudent => 'What would you like to learn today?';
+
+  @override
+  String get dashboardHelpAndGuide => 'Help & Guide';
+
+  @override
+  String get dashboardClassLoadFailed => 'Failed to Load Classes';
+
+  @override
+  String get dashboardClassLoadErrorDesc =>
+      'An error occurred while loading the class list.';
+
+  @override
+  String get dashboardClassPendingApprovalWarning =>
+      'Your join request is still awaiting class instructor approval.';
+
+  @override
+  String get dashboardClassPendingStatus => 'Pending Approval';
+
+  @override
+  String get dashboardClassPendingBtn => 'Pending';
+
+  @override
+  String get activeClassHeader => 'ACTIVE COURSE';
+
+  @override
+  String get activeClassSwitchBtn => 'Switch';
+
+  @override
+  String get activeClassPickerTitle => 'Select Active Course';
+
+  @override
+  String get activeClassRoleTeacher => 'Instructor';
+
+  @override
+  String get activeClassRoleStudent => 'Student';
+
+  @override
+  String activeClassCodeSubtitle(String code, String role) {
+    return 'Code: $code • $role';
+  }
+
+  @override
+  String get activeClassEmptyTitle => 'No Active Course Yet';
+
+  @override
+  String get activeClassEmptyDesc => 'Join a class to start learning.';
+
+  @override
+  String get activeClassJoinBtn => 'Join';
+
+  @override
+  String get activeClassPendingBanner =>
+      'Your class enrollment is pending instructor approval.';
+
+  @override
+  String get dashboardStudentProgressTitle => 'Learning Progress';
+
+  @override
+  String get dashboardStatMaterials => 'Materials';
+
+  @override
+  String get dashboardStatQuizzes => 'Quizzes';
+
+  @override
+  String get dashboardStatAssignments => 'Assignments';
+
+  @override
+  String get dashboardStatAverage => 'Average';
+
+  @override
+  String get dashboardTeacherOverviewTitle => 'Course Overview';
+
+  @override
+  String get dashboardTeacherRoleBadge => 'Instructor';
+
+  @override
+  String get dashboardStatMeetings => 'Sessions';
+
+  @override
+  String get dashboardStatStudents => 'Students';
+
+  @override
+  String get dashboardStatEvaluations => 'Assessments';
+
+  @override
+  String get dashboardUpcomingDeadlinesTitle => 'Upcoming Deadlines';
+
+  @override
+  String dashboardDeadlinesUpcomingCount(int count) {
+    return '$count Upcoming';
+  }
+
+  @override
+  String get dashboardDeadlinesEmptyTitle => 'All Clear';
+
+  @override
+  String get dashboardDeadlinesEmptyDesc =>
+      'All assignments and evaluations are on track. No upcoming deadlines.';
+
+  @override
+  String dashboardDeadlineRemainingMinutes(int minutes) {
+    return '${minutes}m left';
+  }
+
+  @override
+  String dashboardDeadlineRemainingHours(int hours) {
+    return '${hours}h left';
+  }
+
+  @override
+  String dashboardDeadlineRemainingDays(int days) {
+    return '${days}d left';
+  }
+
+  @override
+  String get deadlineTypeAssignment => 'Assignment';
+
+  @override
+  String get deadlineTypePretest => 'Pretest';
+
+  @override
+  String get deadlineTypePosttest => 'Posttest';
+
+  @override
+  String get dashboardHighlightFeaturesTitle => 'Featured Learning';
+
+  @override
+  String get dashboardHighlightSelectClassPrompt =>
+      'Please join or select an active class first to access this learning feature.';
+
+  @override
+  String get highlightFeaturePretestTitle => 'Pretest';
+
+  @override
+  String get highlightFeaturePretestSubtitle => 'Initial Assessment';
+
+  @override
+  String get highlightFeatureMaterialsTitle => 'Materials';
+
+  @override
+  String get highlightFeatureMaterialsSubtitle => 'Module Readings';
+
+  @override
+  String get highlightFeatureVideoTitle => 'Videos';
+
+  @override
+  String get highlightFeatureVideoSubtitle => 'Learning Media';
+
+  @override
+  String get highlightFeatureAssignmentTitle => 'Assignments';
+
+  @override
+  String get highlightFeatureAssignmentSubtitle => 'Task Submissions';
+
+  @override
+  String get highlightFeaturePosttestTitle => 'Posttest';
+
+  @override
+  String get highlightFeaturePosttestSubtitle => 'Final Assessment';
+
+  @override
+  String get highlightFeatureDiscussionTitle => 'Discussion';
+
+  @override
+  String get highlightFeatureDiscussionSubtitle => 'Class Forum';
+
+  @override
+  String get materialAttachmentOpenFailedLink => 'Cannot open attachment link.';
+
+  @override
+  String materialAttachmentOpenFailed(String error) {
+    return 'Failed to open file: $error';
+  }
+
+  @override
+  String get materialFormatDocument => 'DOCUMENT';
+
+  @override
+  String get materialDocumentAttached => 'Attached Document';
+
+  @override
+  String get materialNoFileAttached => 'No file attached';
+
+  @override
+  String get materialDefaultAttachmentName => 'Attachment';
+
+  @override
+  String get meetingMenuQrAttendance => 'Open QR Attendance Session';
+
+  @override
+  String questionBulkImportSuccessToast(int count) {
+    return 'Successfully saved $count questions in bulk.';
+  }
+
+  @override
+  String get questionBulkImportFormatSupport =>
+      'Supports Aiken format (Options A–E with KEY: [A-E] or ANSWER: [A-E]) as well as JSON array.';
+
+  @override
+  String get questionBulkImportSampleAiken => 'Sample Aiken (A–E)';
+
+  @override
+  String get questionBulkImportSampleJson => 'Sample JSON';
+
+  @override
+  String questionBulkImportErrorsFound(int count) {
+    return 'Found $count issues:';
+  }
+
+  @override
+  String qrAttendanceMeetingTitle(int number) {
+    return 'Attendance Session $number';
+  }
+
+  @override
+  String get qrAttendanceScanCameraBtn => 'Open Camera / Scan QR';
+
+  @override
+  String get qrAttendancePickGalleryBtn => 'Select QR Photo from Gallery';
+
+  @override
+  String get qrAttendanceOrManual => 'or enter manual code';
+
+  @override
+  String get qrAttendanceEnterCodeInstruction =>
+      'Enter the 6-character Session Code displayed by your instructor in class:';
+
+  @override
+  String get qrAttendanceSubmitBtn => 'Record Attendance';
+
+  @override
+  String get qrAttendanceProcessingBtn => 'Processing...';
+
+  @override
+  String get qrAttendanceNoQrFound => 'No QR code found in the selected image.';
+
+  @override
+  String get qrAttendanceUnreadableQr =>
+      'QR code data in the image could not be read.';
+
+  @override
+  String qrAttendanceImageProcessFailed(String error) {
+    return 'Failed to process image: $error';
+  }
+
+  @override
+  String get qrAttendanceInvalidFormat =>
+      'QR Code format is not recognized as a valid attendance session.';
+
+  @override
+  String get qrAttendanceWrongClass => 'This QR code is not for this class.';
+
+  @override
+  String qrAttendanceWrongClassDetail(String classId) {
+    return 'This QR code is not for this class. Make sure to scan the QR code for class $classId.';
+  }
+
+  @override
+  String get qrAttendanceWrongMeeting =>
+      'This QR code is for a different session.';
+
+  @override
+  String qrAttendanceWrongMeetingDetail(int number) {
+    return 'This QR code is for a different session. Make sure to scan the QR for Session $number.';
+  }
+
+  @override
+  String get qrAttendanceEnterCodeWarning =>
+      'Please enter the Attendance Session Code.';
+
+  @override
+  String get qrAttendanceSessionExpired =>
+      'Login session expired. Please log in again.';
+
+  @override
+  String get qrAttendanceSuccessDefault => 'Attendance recorded successfully!';
+
+  @override
+  String qrAttendanceScanMeetingHeader(int number) {
+    return 'Scan Attendance QR Session $number';
+  }
+
+  @override
+  String get qrAttendanceCameraUnavailable =>
+      'Camera access is unavailable or not granted.';
+
+  @override
+  String get qrAttendanceCameraFallbackGalleryDesc =>
+      'You can still scan QR using a photo from the gallery below.';
+
+  @override
+  String get qrAttendanceReadingGallery => 'Reading QR code from gallery...';
+
+  @override
+  String get qrAttendanceTorchOnTooltip => 'Turn Flash Off';
+
+  @override
+  String get qrAttendanceTorchOffTooltip => 'Turn Flash On';
 }

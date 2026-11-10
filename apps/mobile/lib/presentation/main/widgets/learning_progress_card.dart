@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/auth/role_guard.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../services/auth_provider.dart';
 import '../../../services/class_provider.dart';
 import '../../../services/dashboard_stats_service.dart';
@@ -24,6 +25,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
   TeacherDashboardStats? _teacherStats;
   bool _isLoading = false;
   String? _loadedClassId;
+  int _requestSeed = 0;
 
   @override
   void initState() {
@@ -50,8 +52,10 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
   }
 
   Future<void> _loadStats(String? classId) async {
+    final reqId = ++_requestSeed;
+
     if (classId == null || classId.isEmpty || classId == 'default_class') {
-      if (mounted) {
+      if (mounted && reqId == _requestSeed) {
         setState(() {
           _studentStats = null;
           _teacherStats = null;
@@ -74,30 +78,28 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
     try {
       if (isStaff) {
         final stats = await _statsService.getTeacherStats(classId: classId);
-        if (mounted && _loadedClassId == classId) {
-          setState(() {
-            _teacherStats = stats;
-            _isLoading = false;
-          });
-        }
+        if (!mounted || reqId != _requestSeed) return;
+        setState(() {
+          _teacherStats = stats;
+          _isLoading = false;
+        });
       } else {
         final stats = await _statsService.getStudentStats(classId: classId, uid: uid);
-        if (mounted && _loadedClassId == classId) {
-          setState(() {
-            _studentStats = stats;
-            _isLoading = false;
-          });
-        }
+        if (!mounted || reqId != _requestSeed) return;
+        setState(() {
+          _studentStats = stats;
+          _isLoading = false;
+        });
       }
     } catch (_) {
-      if (mounted && _loadedClassId == classId) {
-        setState(() => _isLoading = false);
-      }
+      if (!mounted || reqId != _requestSeed) return;
+      setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final classProvider = context.watch<ClassProvider>();
     final authProvider = context.watch<AuthProvider>();
     final isStaff = RoleGuard.isStaff(authProvider.appUser);
@@ -112,10 +114,12 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
       return const SizedBox.shrink();
     }
 
-    // Refresh jika classId berubah dari luar
-    if (activeClassId != _loadedClassId && !_isLoading) {
+    // Refresh jika classId berubah dari luar (walaupun request sebelumnya masih berjalan)
+    if (activeClassId != _loadedClassId) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _loadStats(activeClassId);
+        if (mounted && activeClassId != _loadedClassId) {
+          _loadStats(activeClassId);
+        }
       });
     }
 
@@ -136,13 +140,13 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
     }
 
     if (isStaff) {
-      return _buildTeacherCard(context, _teacherStats ?? TeacherDashboardStats.empty());
+      return _buildTeacherCard(context, l10n, _teacherStats ?? TeacherDashboardStats.empty());
     } else {
-      return _buildStudentCard(context, _studentStats ?? StudentDashboardStats.empty());
+      return _buildStudentCard(context, l10n, _studentStats ?? StudentDashboardStats.empty());
     }
   }
 
-  Widget _buildStudentCard(BuildContext context, StudentDashboardStats stats) {
+  Widget _buildStudentCard(BuildContext context, AppLocalizations l10n, StudentDashboardStats stats) {
     final percent = (stats.progress * 100).toInt();
 
     return Card(
@@ -157,7 +161,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
                 const Icon(Icons.insights_rounded, color: AppTheme.primary, size: 20),
                 const SizedBox(width: 8),
                 Text(
-                  'Progres Pembelajaran',
+                  l10n.dashboardStudentProgressTitle,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -196,7 +200,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
                 Expanded(
                   child: _buildMiniStatItem(
                     context,
-                    label: 'Materi',
+                    label: l10n.dashboardStatMaterials,
                     value: '${stats.completedMaterials}/${stats.totalMaterials}',
                     icon: Icons.menu_book_rounded,
                   ),
@@ -205,7 +209,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
                 Expanded(
                   child: _buildMiniStatItem(
                     context,
-                    label: 'Kuis',
+                    label: l10n.dashboardStatQuizzes,
                     value: '${stats.completedQuizzes}/${stats.totalQuizzes}',
                     icon: Icons.quiz_rounded,
                   ),
@@ -214,7 +218,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
                 Expanded(
                   child: _buildMiniStatItem(
                     context,
-                    label: 'Tugas',
+                    label: l10n.dashboardStatAssignments,
                     value: '${stats.completedAssignments}/${stats.totalAssignments}',
                     icon: Icons.task_alt_rounded,
                   ),
@@ -224,7 +228,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
                   Expanded(
                     child: _buildMiniStatItem(
                       context,
-                      label: 'Rata-rata',
+                      label: l10n.dashboardStatAverage,
                       value: stats.averageScore!.toStringAsFixed(1),
                       icon: Icons.star_rounded,
                       valueColor: AppTheme.success,
@@ -239,7 +243,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
     );
   }
 
-  Widget _buildTeacherCard(BuildContext context, TeacherDashboardStats stats) {
+  Widget _buildTeacherCard(BuildContext context, AppLocalizations l10n, TeacherDashboardStats stats) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
@@ -253,7 +257,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Ringkasan Kelas',
+                    l10n.dashboardTeacherOverviewTitle,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -267,9 +271,9 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
                     color: AppTheme.secondary.withAlpha(20),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Text(
-                    'Pengajar',
-                    style: TextStyle(
+                  child: Text(
+                    l10n.dashboardTeacherRoleBadge,
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: AppTheme.secondary,
@@ -284,7 +288,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
                 Expanded(
                   child: _buildMiniStatItem(
                     context,
-                    label: 'Pertemuan',
+                    label: l10n.dashboardStatMeetings,
                     value: '${stats.activeMeetingsCount}',
                     icon: Icons.event_note_rounded,
                   ),
@@ -293,7 +297,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
                 Expanded(
                   child: _buildMiniStatItem(
                     context,
-                    label: 'Mahasiswa',
+                    label: l10n.dashboardStatStudents,
                     value: '${stats.activeStudentsCount}',
                     icon: Icons.people_alt_rounded,
                   ),
@@ -302,7 +306,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
                 Expanded(
                   child: _buildMiniStatItem(
                     context,
-                    label: 'Evaluasi',
+                    label: l10n.dashboardStatEvaluations,
                     value: '${stats.totalEvaluationsCount}',
                     icon: Icons.quiz_rounded,
                   ),
@@ -311,7 +315,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
                 Expanded(
                   child: _buildMiniStatItem(
                     context,
-                    label: 'Tugas',
+                    label: l10n.dashboardStatAssignments,
                     value: '${stats.totalAssignmentsCount}',
                     icon: Icons.task_alt_rounded,
                   ),

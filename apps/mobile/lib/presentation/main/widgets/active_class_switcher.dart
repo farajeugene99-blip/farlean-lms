@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../models/classroom.dart';
 import '../../../services/class_provider.dart';
 import '../main_shell.dart';
@@ -24,6 +25,7 @@ class ActiveClassSwitcher extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
@@ -38,7 +40,7 @@ class ActiveClassSwitcher extends StatelessWidget {
                       const Icon(Icons.swap_horiz_rounded, color: AppTheme.primary, size: 22),
                       const SizedBox(width: 10),
                       Text(
-                        'Pilih Kelas Aktif',
+                        l10n.activeClassPickerTitle,
                         style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -60,6 +62,7 @@ class ActiveClassSwitcher extends StatelessWidget {
                       final c = classes[index];
                       final isSelected = c.id == selectedId;
                       final isOwner = classProvider.ownedClasses.any((oc) => oc.id == c.id);
+                      final roleLabel = isOwner ? l10n.activeClassRoleTeacher : l10n.activeClassRoleStudent;
 
                       return ListTile(
                         leading: Container(
@@ -89,8 +92,8 @@ class ActiveClassSwitcher extends StatelessWidget {
                         ),
                         subtitle: Text(
                           c.code.isNotEmpty
-                              ? 'Kode: ${c.code} • ${isOwner ? 'Pengajar' : 'Mahasiswa'}'
-                              : (isOwner ? 'Pengajar' : 'Mahasiswa'),
+                              ? l10n.activeClassCodeSubtitle(c.code, roleLabel)
+                              : roleLabel,
                           style: TextStyle(fontSize: 11, color: ctx.textSecondaryColor),
                         ),
                         trailing: isSelected
@@ -115,6 +118,7 @@ class ActiveClassSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final classProvider = context.watch<ClassProvider>();
     final activeClasses = classProvider.availableActiveClasses;
 
@@ -135,7 +139,7 @@ class ActiveClassSwitcher extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Pendaftaran kelas Anda sedang menunggu persetujuan pengajar.',
+                  l10n.activeClassPendingBanner,
                   style: TextStyle(fontSize: 12, color: context.textPrimaryColor),
                 ),
               ),
@@ -168,13 +172,13 @@ class ActiveClassSwitcher extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Belum Ada Kelas Aktif',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  Text(
+                    l10n.activeClassEmptyTitle,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Gabung ke kelas untuk memulai pembelajaran.',
+                    l10n.activeClassEmptyDesc,
                     style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
                   ),
                 ],
@@ -184,7 +188,7 @@ class ActiveClassSwitcher extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () => context.push(AppConstants.joinClassRoute),
               icon: const Icon(Icons.key_rounded, size: 14),
-              label: const Text('Gabung', style: TextStyle(fontSize: 11)),
+              label: Text(l10n.activeClassJoinBtn, style: const TextStyle(fontSize: 11)),
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 minimumSize: const Size(60, 32),
@@ -262,9 +266,9 @@ class ActiveClassSwitcher extends StatelessWidget {
                               color: AppTheme.primary.withAlpha(20),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Text(
-                              'KELAS AKTIF',
-                              style: TextStyle(
+                            child: Text(
+                              l10n.activeClassHeader,
+                              style: const TextStyle(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.bold,
                                 color: AppTheme.primary,
@@ -313,7 +317,7 @@ class ActiveClassSwitcher extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Ganti',
+                          l10n.activeClassSwitchBtn,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,

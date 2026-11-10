@@ -479,7 +479,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     if (_effectiveType == 'document') {
       final instructions = _instructionsController.text.trim();
       final hasFile = _attachments.isNotEmpty;
-      final displayFileName = _fileName ?? (hasFile ? 'Dokumen Terlampir' : 'Belum ada berkas');
+      final displayFileName = _fileName ?? (hasFile ? l10n.materialDocumentAttached : l10n.materialNoFileAttached);
       final sizeStr = (_fileSize != null && _fileSize! > 0)
           ? CloudinaryUploadService.formatFileSize(_fileSize!)
           : null;
@@ -822,7 +822,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   /// Tampilan Form Editor Dokumen (Form ringkas: Judul, Catatan, & File Dropzone)
   Widget _buildDocumentEditorBody(AppLocalizations l10n) {
     final hasFile = _attachments.isNotEmpty;
-    final displayFileName = _fileName ?? (hasFile ? 'Dokumen Terlampir' : '');
+    final displayFileName = _fileName ?? (hasFile ? l10n.materialDocumentAttached : '');
     final displaySize = (_fileSize != null && _fileSize! > 0)
         ? CloudinaryUploadService.formatFileSize(_fileSize!)
         : null;
@@ -1108,7 +1108,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                   for (int i = 0; i < _attachments.length; i++) ...[
                     Builder(builder: (ctx) {
                       final parsed = CloudinaryUploadResult.parseEncodedUrl(_attachments[i]);
-                      final name = parsed['fileName'] as String? ?? 'Lampiran';
+                      final name = parsed['fileName'] as String? ?? l10n.materialDefaultAttachmentName;
                       final size = parsed['sizeBytes'] as int?;
                       final sizeStr = (size != null && size > 0)
                           ? ' (${CloudinaryUploadService.formatFileSize(size)})'

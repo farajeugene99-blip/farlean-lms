@@ -2817,5 +2817,346 @@
     "placeholders": {
       "count": { "type": "int" }
     }
-  }
+  },
+
+  "dashboardGreetingWithName": "Halo, {name} 👋",
+  "@dashboardGreetingWithName": {
+    "description": "Sapaan beranda dengan nama pengguna",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+
+  "dashboardGreetingDefault": "Halo 👋",
+  "@dashboardGreetingDefault": { "description": "Sapaan beranda default tanpa nama" },
+
+  "dashboardSubtitleStaff": "Kelola kelas dan pantau progres pembelajaran hari ini.",
+  "@dashboardSubtitleStaff": { "description": "Subjudul motivasi untuk pengajar" },
+
+  "dashboardSubtitleStudent": "Mau belajar apa hari ini?",
+  "@dashboardSubtitleStudent": { "description": "Subjudul motivasi untuk mahasiswa" },
+
+  "dashboardHelpAndGuide": "Bantuan & Panduan",
+  "@dashboardHelpAndGuide": { "description": "Judul seksi buku bantuan dan panduan" },
+
+  "dashboardClassLoadFailed": "Gagal Memuat Kelas",
+  "@dashboardClassLoadFailed": { "description": "Judul error saat daftar kelas gagal dimuat" },
+
+  "dashboardClassLoadErrorDesc": "Terjadi kesalahan saat memuat daftar kelas.",
+  "@dashboardClassLoadErrorDesc": { "description": "Deskripsi error saat daftar kelas gagal dimuat" },
+
+  "dashboardClassPendingApprovalWarning": "Permintaan bergabung masih menunggu persetujuan pengajar kelas.",
+  "@dashboardClassPendingApprovalWarning": { "description": "Peringatan saat membuka kelas yang masih pending" },
+
+  "dashboardClassPendingStatus": "Menunggu Persetujuan",
+  "@dashboardClassPendingStatus": { "description": "Badge status keanggotaan kelas pending" },
+
+  "dashboardClassPendingBtn": "Menunggu",
+  "@dashboardClassPendingBtn": { "description": "Label tombol kartu kelas berstatus pending" },
+
+  "activeClassHeader": "KELAS AKTIF",
+  "@activeClassHeader": { "description": "Header penanda kelas aktif" },
+
+  "activeClassSwitchBtn": "Ganti",
+  "@activeClassSwitchBtn": { "description": "Tombol ganti kelas aktif" },
+
+  "activeClassPickerTitle": "Pilih Kelas Aktif",
+  "@activeClassPickerTitle": { "description": "Judul sheet pemilihan kelas aktif" },
+
+  "activeClassRoleTeacher": "Pengajar",
+  "@activeClassRoleTeacher": { "description": "Label peran pengajar pada switcher kelas" },
+
+  "activeClassRoleStudent": "Mahasiswa",
+  "@activeClassRoleStudent": { "description": "Label peran mahasiswa pada switcher kelas" },
+
+  "activeClassCodeSubtitle": "Kode: {code} • {role}",
+  "@activeClassCodeSubtitle": {
+    "description": "Subjudul item kelas dengan kode dan peran",
+    "placeholders": {
+      "code": { "type": "String" },
+      "role": { "type": "String" }
+    }
+  },
+
+  "activeClassEmptyTitle": "Belum Ada Kelas Aktif",
+  "@activeClassEmptyTitle": { "description": "Judul banner belum ada kelas aktif" },
+
+  "activeClassEmptyDesc": "Gabung ke kelas untuk memulai pembelajaran.",
+  "@activeClassEmptyDesc": { "description": "Deskripsi banner belum ada kelas aktif" },
+
+  "activeClassJoinBtn": "Gabung",
+  "@activeClassJoinBtn": { "description": "Tombol gabung kelas pada switcher" },
+
+  "activeClassPendingBanner": "Pendaftaran kelas Anda sedang menunggu persetujuan pengajar.",
+  "@activeClassPendingBanner": { "description": "Banner pemberitahuan pendaftaran kelas pending" },
+
+  "dashboardStudentProgressTitle": "Progres Pembelajaran",
+  "@dashboardStudentProgressTitle": { "description": "Judul kartu progres belajar mahasiswa" },
+
+  "dashboardStatMaterials": "Materi",
+  "@dashboardStatMaterials": { "description": "Label statistik materi" },
+
+  "dashboardStatQuizzes": "Kuis",
+  "@dashboardStatQuizzes": { "description": "Label statistik kuis" },
+
+  "dashboardStatAssignments": "Tugas",
+  "@dashboardStatAssignments": { "description": "Label statistik tugas" },
+
+  "dashboardStatAverage": "Rata-rata",
+  "@dashboardStatAverage": { "description": "Label statistik nilai rata-rata" },
+
+  "dashboardTeacherOverviewTitle": "Ringkasan Kelas",
+  "@dashboardTeacherOverviewTitle": { "description": "Judul kartu ringkasan kelas pengajar" },
+
+  "dashboardTeacherRoleBadge": "Pengajar",
+  "@dashboardTeacherRoleBadge": { "description": "Badge peran pengajar pada kartu ringkasan" },
+
+  "dashboardStatMeetings": "Pertemuan",
+  "@dashboardStatMeetings": { "description": "Label statistik jumlah pertemuan" },
+
+  "dashboardStatStudents": "Mahasiswa",
+  "@dashboardStatStudents": { "description": "Label statistik jumlah mahasiswa" },
+
+  "dashboardStatEvaluations": "Evaluasi",
+  "@dashboardStatEvaluations": { "description": "Label statistik jumlah evaluasi" },
+
+  "dashboardUpcomingDeadlinesTitle": "Tenggat Waktu Terdekat",
+  "@dashboardUpcomingDeadlinesTitle": { "description": "Judul kartu tenggat waktu terdekat" },
+
+  "dashboardDeadlinesUpcomingCount": "{count} Mendatang",
+  "@dashboardDeadlinesUpcomingCount": {
+    "description": "Badge jumlah tenggat waktu mendatang",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "dashboardDeadlinesEmptyTitle": "Terkendali",
+  "@dashboardDeadlinesEmptyTitle": { "description": "Judul empty state saat tidak ada deadline" },
+
+  "dashboardDeadlinesEmptyDesc": "Semua tugas dan evaluasi terkendali. Belum ada tenggat waktu terdekat.",
+  "@dashboardDeadlinesEmptyDesc": { "description": "Deskripsi empty state saat tidak ada deadline" },
+
+  "dashboardDeadlineRemainingMinutes": "{minutes} menit lagi",
+  "@dashboardDeadlineRemainingMinutes": {
+    "description": "Sisa waktu deadline dalam menit",
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+
+  "dashboardDeadlineRemainingHours": "{hours} jam lagi",
+  "@dashboardDeadlineRemainingHours": {
+    "description": "Sisa waktu deadline dalam jam",
+    "placeholders": {
+      "hours": { "type": "int" }
+    }
+  },
+
+  "dashboardDeadlineRemainingDays": "{days} hari lagi",
+  "@dashboardDeadlineRemainingDays": {
+    "description": "Sisa waktu deadline dalam hari",
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+
+  "deadlineTypeAssignment": "Tugas",
+  "@deadlineTypeAssignment": { "description": "Label jenis deadline tugas" },
+
+  "deadlineTypePretest": "Pretest",
+  "@deadlineTypePretest": { "description": "Label jenis deadline pretest" },
+
+  "deadlineTypePosttest": "Posttest",
+  "@deadlineTypePosttest": { "description": "Label jenis deadline posttest" },
+
+  "dashboardHighlightFeaturesTitle": "Fitur Sorotan",
+  "@dashboardHighlightFeaturesTitle": { "description": "Judul seksi fitur sorotan beranda" },
+
+  "dashboardHighlightSelectClassPrompt": "Silakan bergabung atau pilih kelas aktif terlebih dahulu untuk mengakses fitur pembelajaran ini.",
+  "@dashboardHighlightSelectClassPrompt": { "description": "Snackbar peringatan akses fitur tanpa kelas aktif" },
+
+  "highlightFeaturePretestTitle": "Pretest",
+  "@highlightFeaturePretestTitle": { "description": "Judul kartu fitur pretest" },
+
+  "highlightFeaturePretestSubtitle": "Uji Awal",
+  "@highlightFeaturePretestSubtitle": { "description": "Subjudul kartu fitur pretest" },
+
+  "highlightFeatureMaterialsTitle": "Materi",
+  "@highlightFeatureMaterialsTitle": { "description": "Judul kartu fitur materi" },
+
+  "highlightFeatureMaterialsSubtitle": "Bacaan Modul",
+  "@highlightFeatureMaterialsSubtitle": { "description": "Subjudul kartu fitur materi" },
+
+  "highlightFeatureVideoTitle": "Video",
+  "@highlightFeatureVideoTitle": { "description": "Judul kartu fitur video" },
+
+  "highlightFeatureVideoSubtitle": "Media Pembelajaran",
+  "@highlightFeatureVideoSubtitle": { "description": "Subjudul kartu fitur video" },
+
+  "highlightFeatureAssignmentTitle": "Tugas",
+  "@highlightFeatureAssignmentTitle": { "description": "Judul kartu fitur tugas" },
+
+  "highlightFeatureAssignmentSubtitle": "Pengumpulan Tugas",
+  "@highlightFeatureAssignmentSubtitle": { "description": "Subjudul kartu fitur tugas" },
+
+  "highlightFeaturePosttestTitle": "Posttest",
+  "@highlightFeaturePosttestTitle": { "description": "Judul kartu fitur posttest" },
+
+  "highlightFeaturePosttestSubtitle": "Evaluasi Akhir",
+  "@highlightFeaturePosttestSubtitle": { "description": "Subjudul kartu fitur posttest" },
+
+  "highlightFeatureDiscussionTitle": "Diskusi",
+  "@highlightFeatureDiscussionTitle": { "description": "Judul kartu fitur diskusi" },
+
+  "highlightFeatureDiscussionSubtitle": "Forum Kelas",
+  "@highlightFeatureDiscussionSubtitle": { "description": "Subjudul kartu fitur diskusi" },
+
+  "materialAttachmentOpenFailedLink": "Tidak dapat membuka tautan lampiran.",
+  "@materialAttachmentOpenFailedLink": { "description": "Pesan saat tautan lampiran materi gagal dibuka" },
+
+  "materialAttachmentOpenFailed": "Gagal membuka berkas: {error}",
+  "@materialAttachmentOpenFailed": {
+    "description": "Pesan saat berkas materi gagal dibuka",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+
+  "materialFormatDocument": "DOKUMEN",
+  "@materialFormatDocument": { "description": "Label format dokumen materi" },
+
+  "materialDocumentAttached": "Dokumen Terlampir",
+  "@materialDocumentAttached": { "description": "Label fallback berkas dokumen terlampir" },
+
+  "materialNoFileAttached": "Belum ada berkas",
+  "@materialNoFileAttached": { "description": "Label fallback saat belum ada berkas di editor" },
+
+  "materialDefaultAttachmentName": "Lampiran",
+  "@materialDefaultAttachmentName": { "description": "Nama default chip lampiran materi" },
+
+  "meetingMenuQrAttendance": "Buka Sesi QR Absensi",
+  "@meetingMenuQrAttendance": { "description": "Menu buka sesi absensi QR pertemuan" },
+
+  "questionBulkImportSuccessToast": "Berhasil menyimpan {count} soal secara massal.",
+  "@questionBulkImportSuccessToast": {
+    "description": "Pesan sukses menyimpan soal massal",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "questionBulkImportFormatSupport": "Mendukung format Aiken (Pilihan A–E dengan KUNCI: [A-E] atau ANSWER: [A-E]) serta array JSON.",
+  "@questionBulkImportFormatSupport": { "description": "Keterangan format yang didukung import soal" },
+
+  "questionBulkImportSampleAiken": "Contoh Aiken (A–E)",
+  "@questionBulkImportSampleAiken": { "description": "Tombol template contoh aiken" },
+
+  "questionBulkImportSampleJson": "Contoh JSON",
+  "@questionBulkImportSampleJson": { "description": "Tombol template contoh JSON" },
+
+  "questionBulkImportErrorsFound": "Ditemukan {count} masalah:",
+  "@questionBulkImportErrorsFound": {
+    "description": "Header daftar error validasi import massal",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "qrAttendanceMeetingTitle": "Absensi Pertemuan {number}",
+  "@qrAttendanceMeetingTitle": {
+    "description": "Judul dialog absensi pertemuan",
+    "placeholders": {
+      "number": { "type": "int" }
+    }
+  },
+
+  "qrAttendanceScanCameraBtn": "Buka Kamera / Scan QR",
+  "@qrAttendanceScanCameraBtn": { "description": "Tombol buka kamera scanner QR" },
+
+  "qrAttendancePickGalleryBtn": "Pilih Foto QR dari Galeri",
+  "@qrAttendancePickGalleryBtn": { "description": "Tombol pilih foto QR dari galeri" },
+
+  "qrAttendanceOrManual": "atau masukkan kode manual",
+  "@qrAttendanceOrManual": { "description": "Pemisah opsi kode manual" },
+
+  "qrAttendanceEnterCodeInstruction": "Masukkan 6-karakter Kode Sesi yang ditampilkan oleh pengajar di kelas:",
+  "@qrAttendanceEnterCodeInstruction": { "description": "Petunjuk input kode sesi absensi manual" },
+
+  "qrAttendanceSubmitBtn": "Catat Kehadiran",
+  "@qrAttendanceSubmitBtn": { "description": "Tombol submit presensi kehadiran" },
+
+  "qrAttendanceProcessingBtn": "Memproses...",
+  "@qrAttendanceProcessingBtn": { "description": "Indikator proses submit presensi" },
+
+  "qrAttendanceNoQrFound": "Tidak ditemukan kode QR pada gambar yang dipilih.",
+  "@qrAttendanceNoQrFound": { "description": "Peringatan tidak menemukan kode QR di galeri" },
+
+  "qrAttendanceUnreadableQr": "Data kode QR pada gambar tidak dapat dibaca.",
+  "@qrAttendanceUnreadableQr": { "description": "Peringatan QR tidak terbaca" },
+
+  "qrAttendanceImageProcessFailed": "Gagal memproses gambar: {error}",
+  "@qrAttendanceImageProcessFailed": {
+    "description": "Pesan error saat gagal proses gambar QR",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+
+  "qrAttendanceInvalidFormat": "Format QR Code tidak dikenali sebagai sesi absensi valid.",
+  "@qrAttendanceInvalidFormat": { "description": "Peringatan format QR tidak valid" },
+
+  "qrAttendanceWrongClass": "Kode QR ini bukan untuk kelas ini.",
+  "@qrAttendanceWrongClass": { "description": "Peringatan QR kelas berbeda" },
+
+  "qrAttendanceWrongClassDetail": "Kode QR ini bukan untuk kelas ini. Pastikan Anda memindai kode QR kelas {classId}.",
+  "@qrAttendanceWrongClassDetail": {
+    "description": "Peringatan detail kode QR bukan untuk kelas ini",
+    "placeholders": {
+      "classId": { "type": "String" }
+    }
+  },
+
+  "qrAttendanceWrongMeeting": "Kode QR ini untuk pertemuan yang berbeda.",
+  "@qrAttendanceWrongMeeting": { "description": "Peringatan QR pertemuan berbeda" },
+
+  "qrAttendanceWrongMeetingDetail": "Kode QR ini untuk pertemuan yang berbeda. Pastikan Anda memindai QR Pertemuan {number}.",
+  "@qrAttendanceWrongMeetingDetail": {
+    "description": "Peringatan detail kode QR untuk pertemuan berbeda",
+    "placeholders": {
+      "number": { "type": "int" }
+    }
+  },
+
+  "qrAttendanceEnterCodeWarning": "Silakan masukkan Kode Sesi Absensi.",
+  "@qrAttendanceEnterCodeWarning": { "description": "Peringatan input kode sesi kosong" },
+
+  "qrAttendanceSessionExpired": "Sesi login telah kedaluwarsa. Silakan login ulang.",
+  "@qrAttendanceSessionExpired": { "description": "Peringatan sesi login kedaluwarsa saat absensi" },
+
+  "qrAttendanceSuccessDefault": "Kehadiran berhasil dicatat!",
+  "@qrAttendanceSuccessDefault": { "description": "Pesan sukses presensi berhasil" },
+
+  "qrAttendanceScanMeetingHeader": "Pindai QR Absensi Pertemuan {number}",
+  "@qrAttendanceScanMeetingHeader": {
+    "description": "Header viewfinder kamera absensi",
+    "placeholders": {
+      "number": { "type": "int" }
+    }
+  },
+
+  "qrAttendanceCameraUnavailable": "Akses kamera tidak tersedia atau belum diizinkan.",
+  "@qrAttendanceCameraUnavailable": { "description": "Pesan kamera tidak tersedia" },
+
+  "qrAttendanceCameraFallbackGalleryDesc": "Anda masih dapat memindai QR menggunakan foto dari galeri di bawah ini.",
+  "@qrAttendanceCameraFallbackGalleryDesc": { "description": "Deskripsi fallback pilih dari galeri saat kamera mati" },
+
+  "qrAttendanceReadingGallery": "Membaca kode QR dari galeri...",
+  "@qrAttendanceReadingGallery": { "description": "Pesan loading pembacaan gambar galeri" },
+
+  "qrAttendanceTorchOnTooltip": "Matikan Lampu",
+  "@qrAttendanceTorchOnTooltip": { "description": "Tooltip matikan lampu flash" },
+
+  "qrAttendanceTorchOffTooltip": "Nyalakan Lampu",
+  "@qrAttendanceTorchOffTooltip": { "description": "Tooltip nyalakan lampu flash" }
 }

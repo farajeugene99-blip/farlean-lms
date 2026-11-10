@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../repositories/attendance_repository.dart';
 import '../../../services/auth_provider.dart';
 
@@ -184,8 +185,9 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
         if (!mounted) return;
 
         if (capture == null || capture.barcodes.isEmpty) {
+          final l10n = AppLocalizations.of(context);
           setState(() {
-            _errorMessage = 'Tidak ditemukan kode QR pada gambar yang dipilih.';
+            _errorMessage = l10n.qrAttendanceNoQrFound;
           });
           return;
         }
@@ -193,8 +195,9 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
         final barcode = capture.barcodes.first;
         final rawValue = barcode.rawValue ?? barcode.displayValue;
         if (rawValue == null || rawValue.trim().isEmpty) {
+          final l10n = AppLocalizations.of(context);
           setState(() {
-            _errorMessage = 'Kode QR pada gambar tidak dapat dibaca.';
+            _errorMessage = l10n.qrAttendanceUnreadableQr;
           });
           return;
         }
@@ -205,18 +208,22 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
       }
     } catch (e) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       setState(() {
-        _errorMessage = 'Gagal memproses gambar: ${e.toString().replaceFirst('Exception: ', '')}';
+        _errorMessage = l10n.qrAttendanceImageProcessFailed(
+          e.toString().replaceFirst('Exception: ', ''),
+        );
       });
     }
   }
 
   /// Memproses string mentah hasil scan (kamera/galeri) dan auto-submit
   void _handleScannedResult(String raw) {
+    final l10n = AppLocalizations.of(context);
     final parsed = QrCodePayload.parse(raw);
     if (parsed == null) {
       setState(() {
-        _errorMessage = 'Format QR Code tidak dikenali sebagai sesi absensi valid.';
+        _errorMessage = l10n.qrAttendanceInvalidFormat;
       });
       return;
     }
@@ -224,14 +231,14 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
     // Validasi konteks kelas & pertemuan jika payload QR memuat metadata tersebut
     if (parsed.classId != null && parsed.classId != widget.classId) {
       setState(() {
-        _errorMessage = 'Kode QR ini bukan untuk kelas ini. Pastikan Anda memindai kode QR kelas ${widget.classId}.';
+        _errorMessage = l10n.qrAttendanceWrongClassDetail(widget.classId);
       });
       return;
     }
 
     if (parsed.meetingId != null && parsed.meetingId != widget.meetingId) {
       setState(() {
-        _errorMessage = 'Kode QR ini untuk pertemuan yang berbeda. Pastikan Anda memindai QR Pertemuan ${widget.meetingNumber}.';
+        _errorMessage = l10n.qrAttendanceWrongMeetingDetail(widget.meetingNumber);
       });
       return;
     }
@@ -245,10 +252,11 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
   }
 
   Future<void> _handleSubmit({String? overrideCode, String? overrideSessionId}) async {
+    final l10n = AppLocalizations.of(context);
     final rawInput = (overrideCode ?? _codeController.text).trim();
     if (rawInput.isEmpty) {
       setState(() {
-        _errorMessage = 'Silakan masukkan Kode Sesi Absensi.';
+        _errorMessage = l10n.qrAttendanceEnterCodeWarning;
       });
       return;
     }
@@ -271,14 +279,14 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
       if (parsed.classId != null && parsed.classId != widget.classId) {
         setState(() {
           _isSubmitting = false;
-          _errorMessage = 'Kode QR ini bukan untuk kelas ini.';
+          _errorMessage = l10n.qrAttendanceWrongClass;
         });
         return;
       }
       if (parsed.meetingId != null && parsed.meetingId != widget.meetingId) {
         setState(() {
           _isSubmitting = false;
-          _errorMessage = 'Kode QR ini untuk pertemuan yang berbeda.';
+          _errorMessage = l10n.qrAttendanceWrongMeeting;
         });
         return;
       }
@@ -291,7 +299,7 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
       final idToken = await authProvider.firebaseUser?.getIdToken();
 
       if (idToken == null || idToken.isEmpty) {
-        throw Exception('Sesi login telah kedaluwarsa. Silakan login ulang.');
+        throw Exception(l10n.qrAttendanceSessionExpired);
       }
 
       final result = await widget.attendanceRepository.submitQrAttendance(
@@ -304,7 +312,7 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
 
       if (!mounted) return;
 
-      final message = result['message'] as String? ?? 'Kehadiran berhasil dicatat!';
+      final message = result['message'] as String? ?? l10n.qrAttendanceSuccessDefault;
       setState(() {
         _isSubmitting = false;
         _successMessage = message;
@@ -329,6 +337,7 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       backgroundColor: context.surfaceColor,
@@ -358,7 +367,7 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Absensi Pertemuan ${widget.meetingNumber}',
+                          l10n.qrAttendanceMeetingTitle(widget.meetingNumber),
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -374,7 +383,7 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
-                    tooltip: 'Tutup',
+                    tooltip: l10n.btnClose,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -385,9 +394,9 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
               FilledButton.icon(
                 onPressed: _isSubmitting ? null : _openCameraScanner,
                 icon: const Icon(Icons.qr_code_scanner_rounded, size: 22),
-                label: const Text(
-                  'Buka Kamera / Scan QR',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                label: Text(
+                  l10n.qrAttendanceScanCameraBtn,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppTheme.primary,
@@ -403,9 +412,9 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
               OutlinedButton.icon(
                 onPressed: _isSubmitting ? null : _pickImageFromGallery,
                 icon: const Icon(Icons.photo_library_rounded, size: 18),
-                label: const Text(
-                  'Pilih Foto QR dari Galeri',
-                  style: TextStyle(fontSize: 13),
+                label: Text(
+                  l10n.qrAttendancePickGalleryBtn,
+                  style: const TextStyle(fontSize: 13),
                 ),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 10),
@@ -421,7 +430,7 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Text(
-                      'atau masukkan kode manual',
+                      l10n.qrAttendanceOrManual,
                       style: TextStyle(
                         fontSize: 12,
                         color: context.textSecondaryColor,
@@ -433,9 +442,9 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
               ),
               const SizedBox(height: 16),
 
-              const Text(
-                'Masukkan 6-karakter Kode Sesi yang ditampilkan oleh pengajar di kelas:',
-                style: TextStyle(fontSize: 13),
+              Text(
+                l10n.qrAttendanceEnterCodeInstruction,
+                style: const TextStyle(fontSize: 13),
               ),
               const SizedBox(height: 14),
 
@@ -519,7 +528,7 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : const Icon(Icons.how_to_reg_rounded),
-                label: Text(_isSubmitting ? 'Memproses...' : 'Catat Kehadiran'),
+                label: Text(_isSubmitting ? l10n.qrAttendanceProcessingBtn : l10n.qrAttendanceSubmitBtn),
               ),
             ],
           ),
@@ -600,9 +609,10 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
       if (!mounted) return;
 
       if (capture == null || capture.barcodes.isEmpty) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Tidak ditemukan kode QR pada foto yang dipilih.'),
+          SnackBar(
+            content: Text(l10n.qrAttendanceNoQrFound),
             backgroundColor: AppTheme.warning,
           ),
         );
@@ -618,9 +628,10 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
         Navigator.of(context).pop(rawValue.trim());
         return;
       } else {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Data kode QR pada foto tidak dapat dibaca.'),
+          SnackBar(
+            content: Text(l10n.qrAttendanceUnreadableQr),
             backgroundColor: AppTheme.warning,
           ),
         );
@@ -629,9 +640,14 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
       }
     } catch (e) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Gagal menganalisis gambar: ${e.toString().replaceFirst('Exception: ', '')}'),
+          content: Text(
+            l10n.qrAttendanceImageProcessFailed(
+              e.toString().replaceFirst('Exception: ', ''),
+            ),
+          ),
           backgroundColor: AppTheme.error,
         ),
       );
@@ -644,6 +660,7 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final surfaceColor = context.surfaceColor;
 
@@ -676,13 +693,13 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Pindai QR Absensi Pertemuan ${widget.meetingNumber}',
+                    l10n.qrAttendanceScanMeetingHeader(widget.meetingNumber),
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close_rounded),
-                  tooltip: 'Tutup',
+                  tooltip: l10n.btnClose,
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -720,22 +737,22 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
                             children: [
                               const Icon(Icons.videocam_off_rounded, size: 48, color: AppTheme.error),
                               const SizedBox(height: 12),
-                              const Text(
-                                'Akses kamera tidak tersedia atau belum diizinkan.',
+                              Text(
+                                l10n.qrAttendanceCameraUnavailable,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontWeight: FontWeight.w600),
+                                style: const TextStyle(fontWeight: FontWeight.w600),
                               ),
                               const SizedBox(height: 6),
-                              const Text(
-                                'Anda masih dapat memindai QR menggunakan foto dari galeri di bawah ini.',
+                              Text(
+                                l10n.qrAttendanceCameraFallbackGalleryDesc,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 12.5, color: Colors.grey),
+                                style: const TextStyle(fontSize: 12.5, color: Colors.grey),
                               ),
                               const SizedBox(height: 16),
                               ElevatedButton.icon(
                                 onPressed: _pickFromGallery,
                                 icon: const Icon(Icons.photo_library_rounded),
-                                label: const Text('Pilih Foto QR dari Galeri'),
+                                label: Text(l10n.qrAttendancePickGalleryBtn),
                               ),
                             ],
                           ),
@@ -748,15 +765,15 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
                   if (_isProcessingGallery)
                     Container(
                       color: Colors.black.withAlpha(140),
-                      child: const Center(
+                      child: Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            CircularProgressIndicator(color: Colors.white),
-                            SizedBox(height: 14),
+                            const CircularProgressIndicator(color: Colors.white),
+                            const SizedBox(height: 14),
                             Text(
-                              'Membaca kode QR dari galeri...',
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                              l10n.qrAttendanceReadingGallery,
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -789,7 +806,7 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
                           isTorchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
                           color: isTorchOn ? Colors.amber : (isAvailable ? null : Colors.grey),
                         ),
-                        tooltip: isTorchOn ? 'Matikan Lampu' : 'Nyalakan Lampu',
+                        tooltip: isTorchOn ? l10n.qrAttendanceTorchOnTooltip : l10n.qrAttendanceTorchOffTooltip,
                         style: IconButton.styleFrom(
                           padding: const EdgeInsets.all(14),
                         ),
@@ -804,9 +821,9 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
                       child: ElevatedButton.icon(
                         onPressed: _isProcessingGallery ? null : _pickFromGallery,
                         icon: const Icon(Icons.photo_library_rounded, size: 20),
-                        label: const Text(
-                          'Pilih Foto QR dari Galeri',
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                        label: Text(
+                          l10n.qrAttendancePickGalleryBtn,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
