@@ -15,6 +15,9 @@ import 'package:mobile/presentation/class/widgets/class_attendance_tab.dart';
 import 'package:mobile/presentation/class/widgets/qr_attendance_dialog.dart';
 import 'package:mobile/presentation/class/widgets/qr_scanner_dialog.dart';
 import 'package:mobile/presentation/class/widgets/qr_widget.dart';
+import 'package:mobile/presentation/meeting/meeting_detail_screen.dart';
+import 'package:mobile/models/content_status.dart';
+import 'session_pipeline_test.dart';
 import 'package:mobile/repositories/attendance_repository.dart';
 import 'package:mobile/services/auth_provider.dart';
 import 'package:provider/provider.dart';
@@ -265,7 +268,7 @@ void main() {
       expect(find.text('Akhiri Sesi'), findsOneWidget);
     });
 
-    testWidgets('QrScannerDialog validates short code input', (tester) async {
+    testWidgets('QrScannerDialog validates short code input, prominent camera button, and gallery button', (tester) async {
       final fakeRepo = FakeAttendanceRepo();
 
       await tester.pumpWidget(
@@ -286,12 +289,64 @@ void main() {
 
       expect(find.text('Catat Kehadiran'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
+      // Tombol kamera yang menonjol dan tombol galeri
+      expect(find.text('Buka Kamera / Scan QR'), findsOneWidget);
+      expect(find.text('Pilih Foto QR dari Galeri'), findsOneWidget);
+      expect(find.text('atau masukkan kode manual'), findsOneWidget);
 
       // Submit kosong memicu error pesan
       await tester.tap(find.text('Catat Kehadiran'));
       await tester.pumpAndSettle();
 
       expect(find.text('Silakan masukkan Kode Sesi Absensi.'), findsOneWidget);
+
+      // Submit input dengan classId/meetingId yang tidak cocok memicu penolakan konteks
+      final mismatchedJson = jsonEncode({
+        'type': 'attendance_session',
+        'sessionId': 's123',
+        'classId': 'OTHER_CLASS',
+        'meetingId': 'meet_y',
+        'code': 'A7K9P2',
+      });
+      await tester.enterText(find.byType(TextField), mismatchedJson);
+      await tester.tap(find.text('Catat Kehadiran'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kode QR ini bukan untuk kelas ini.'), findsOneWidget);
+    });
+
+    test('QrCodePayload parser parses JSON, URLs, and 6-char strings correctly', () {
+      // 1. JSON
+      final jsonPayload = jsonEncode({
+        'type': 'attendance_session',
+        'sessionId': 'session_abc',
+        'classId': 'class_1',
+        'meetingId': 'meeting_1',
+        'code': 'k7m8p2',
+      });
+      final parsedJson = QrCodePayload.parse(jsonPayload);
+      expect(parsedJson, isNotNull);
+      expect(parsedJson!.sessionCode, equals('K7M8P2'));
+      expect(parsedJson.sessionId, equals('session_abc'));
+      expect(parsedJson.classId, equals('class_1'));
+      expect(parsedJson.meetingId, equals('meeting_1'));
+
+      // 2. URL with query parameter
+      final urlPayload = 'https://farlean.edu/attend?code=j9k8l7&sessionId=ses_99';
+      final parsedUrl = QrCodePayload.parse(urlPayload);
+      expect(parsedUrl, isNotNull);
+      expect(parsedUrl!.sessionCode, equals('J9K8L7'));
+      expect(parsedUrl.sessionId, equals('ses_99'));
+
+      // 3. Raw 6-char code
+      final rawCode = 'x1y2z3';
+      final parsedRaw = QrCodePayload.parse(rawCode);
+      expect(parsedRaw, isNotNull);
+      expect(parsedRaw!.sessionCode, equals('X1Y2Z3'));
+
+      // 4. Invalid raw
+      expect(QrCodePayload.parse('   '), isNull);
+      expect(QrCodePayload.parse('??!!'), isNull);
     });
   });
 
@@ -435,6 +490,61 @@ void main() {
       expect(find.text('50%'), findsOneWidget);
       expect(find.text('Logika Proposisi'), findsOneWidget);
       expect(find.text('Isi Absen'), findsOneWidget); // Untuk pertemuan 2 yang belum diisi
+    });
+  });
+
+  group('5. MeetingDetailScreen Student Attendance Entry', () {
+    testWidgets('Student sees "Isi Absensi / Scan QR" button and tapping opens QrScannerDialog', (tester) async {
+      final fakeUser = FakeUser(uid: 'student_01', email: 'mhs01@mhs.unesa.ac.id');
+      final mockAuth = MockAuthService(
+        mockCurrentUser: fakeUser,
+        mockProfileToReturn: const AppUser(
+          uid: 'student_01',
+          name: 'Mahasiswa 01',
+          email: 'mhs01@mhs.unesa.ac.id',
+          accountType: AccountType.mahasiswa,
+          role: UserRole.user,
+        ),
+      );
+      final authProvider = AuthProvider(authService: mockAuth);
+      final fakeAttendanceRepo = FakeAttendanceRepo();
+      final meeting = Meeting(
+        id: 'm_101',
+        classId: 'c_101',
+        number: 1,
+        title: 'Jaringan Komputer Dasar',
+        status: ContentStatus.published,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          locale: const Locale('id'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ChangeNotifierProvider<AuthProvider>.value(
+            value: authProvider,
+            child: MeetingDetailScreen(
+              meetingId: meeting.id,
+              initialMeeting: meeting,
+              attendanceRepository: fakeAttendanceRepo,
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      final btnFinder = find.text('Isi Absensi / Scan QR');
+      expect(btnFinder, findsOneWidget);
+
+      await tester.tap(btnFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(QrScannerDialog), findsOneWidget);
+      expect(find.text('Buka Kamera / Scan QR'), findsOneWidget);
+      expect(find.text('Pilih Foto QR dari Galeri'), findsOneWidget);
+      expect(find.text('atau masukkan kode manual'), findsOneWidget);
     });
   });
 }

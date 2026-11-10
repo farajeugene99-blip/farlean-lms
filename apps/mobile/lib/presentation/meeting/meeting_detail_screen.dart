@@ -14,6 +14,7 @@ import '../../models/pretest.dart';
 import '../../models/question.dart';
 import '../../models/video_item.dart';
 import '../../repositories/assignment_repository.dart';
+import '../../repositories/attendance_repository.dart';
 import '../../repositories/material_repository.dart';
 import '../../repositories/meeting_repository.dart';
 import '../../repositories/posttest_repository.dart';
@@ -24,6 +25,8 @@ import '../../services/youtube_oembed_service.dart';
 import '../../utils/question_bulk_parser.dart';
 import '../ai/ai_tutor_screen.dart';
 import '../class/create_assignment_dialog.dart';
+import '../class/widgets/qr_attendance_dialog.dart';
+import '../class/widgets/qr_scanner_dialog.dart';
 import '../common/error_view.dart';
 import '../common/loading_indicator.dart';
 import '../material/widgets/material_type_bottom_sheet.dart';
@@ -38,6 +41,7 @@ class MeetingDetailScreen extends StatefulWidget {
   final PretestRepository? pretestRepository;
   final PosttestRepository? posttestRepository;
   final AssignmentRepository? assignmentRepository;
+  final AttendanceRepository? attendanceRepository;
 
   const MeetingDetailScreen({
     super.key,
@@ -49,6 +53,7 @@ class MeetingDetailScreen extends StatefulWidget {
     this.pretestRepository,
     this.posttestRepository,
     this.assignmentRepository,
+    this.attendanceRepository,
   });
 
   @override
@@ -62,6 +67,7 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
   late final PretestRepository _pretestRepository;
   late final PosttestRepository _posttestRepository;
   late final AssignmentRepository _assignmentRepository;
+  late final AttendanceRepository _attendanceRepository;
 
   Meeting? _meeting;
   Assignment? _linkedAssignment;
@@ -79,6 +85,7 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
     _pretestRepository = widget.pretestRepository ?? PretestRepository();
     _posttestRepository = widget.posttestRepository ?? PosttestRepository();
     _assignmentRepository = widget.assignmentRepository ?? AssignmentRepository();
+    _attendanceRepository = widget.attendanceRepository ?? AttendanceRepository();
 
     _meeting = widget.initialMeeting;
     if (_meeting == null) {
@@ -496,7 +503,7 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
     if (meeting == null) return;
 
     final selectedType = await showMaterialTypeBottomSheet(context);
-    if (selectedType == null) return;
+    if (!mounted || selectedType == null) return;
 
     final result = await context.push<dynamic>(
       '/materials/new/edit?classId=${meeting.classId}&meetingId=${meeting.id}&type=$selectedType',
@@ -823,9 +830,28 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
                   _updateStatus(ContentStatus.draft);
                 } else if (val == 'archive') {
                   _updateStatus(ContentStatus.archived);
+                } else if (val == 'qr_attendance') {
+                  final currentUid = authProvider.appUser?.uid ??
+                      authProvider.firebaseUser?.uid ??
+                      '';
+                  showDialog(
+                    context: context,
+                    builder: (_) => QrAttendanceDialog(
+                      classId: meeting.classId,
+                      meetingId: meeting.id,
+                      meetingNumber: meeting.number,
+                      meetingTitle: meeting.title,
+                      lecturerUid: currentUid,
+                      attendanceRepository: _attendanceRepository,
+                    ),
+                  );
                 }
               },
               itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 'qr_attendance',
+                  child: Text('Buka Sesi QR Absensi'),
+                ),
                 if (meeting.status != ContentStatus.published)
                   PopupMenuItem(
                     value: 'publish',
@@ -935,6 +961,34 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
                         ),
                       );
                     }(),
+                  ],
+                  if (!isStaff && !_isScheduledLockedForStudent) ...[
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (_) => QrScannerDialog(
+                              classId: meeting.classId,
+                              meetingId: meeting.id,
+                              meetingNumber: meeting.number,
+                              meetingTitle: meeting.title,
+                              attendanceRepository: _attendanceRepository,
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
+                        label: const Text('Isi Absensi / Scan QR'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
                   ],
                 ],
               ),

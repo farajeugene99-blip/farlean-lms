@@ -59,6 +59,8 @@ dependencies:
   path_provider: ^2.1.5
   flutter_local_notifications: ^18.0.1
   open_filex: ^4.7.0
+  mobile_scanner: ^7.5.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

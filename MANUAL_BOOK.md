@@ -32,6 +32,14 @@ Selamat datang di **Farlean LMS** (Learning Management System). Dokumen panduan 
    - 5.3 [Pengerjaan Pretest dan Posttest Terjadwal](#53-pengerjaan-pretest-dan-posttest-terjadwal)
    - 5.4 [Forum Diskusi Interaktif](#54-forum-diskusi-interaktif)
    - 5.5 [Buku Panduan Sistem Global (Manual Book In-App)](#55-buku-panduan-sistem-global-manual-book-in-app)
+6. [Sistem Presensi Kehadiran Kelas (QR Code & Manual)](#6-sistem-presensi-kehadiran-kelas-qr-code--manual)
+   - 6.1 [Ikhtisar Sistem Presensi dan Titik Akses](#61-ikhtisar-sistem-presensi-dan-titik-akses)
+   - 6.2 [Membuka Sesi QR Absensi (Khusus Dosen / Pengajar)](#62-membuka-sesi-qr-absensi-khusus-dosen--pengajar)
+   - 6.3 [Mengisi Presensi Menggunakan Kamera Langsung (Mahasiswa)](#63-mengisi-presensi-menggunakan-kamera-langsung-mahasiswa)
+   - 6.4 [Mengisi Presensi dengan Foto QR dari Galeri Perangkat](#64-mengisi-presensi-dengan-foto-qr-dari-galeri-perangkat)
+   - 6.5 [Mengisi Presensi Menggunakan Kode Sesi Manual](#65-mengisi-presensi-menggunakan-kode-sesi-manual)
+   - 6.6 [Rekapitulasi Kehadiran & Penyesuaian Status oleh Dosen](#66-rekapitulasi-kehadiran--penyesuaian-status-oleh-dosen)
+   - 6.7 [Tanya Jawab & Penanganan Kendala Presensi](#67-tanya-jawab--penanganan-kendala-presensi)
 
 ---
 
@@ -224,6 +232,76 @@ Gunakan menu **Diskusi** untuk membuat utas pertanyaan baru atau membalas diskus
 
 ### 5.5 Buku Panduan Sistem Global (Manual Book In-App)
 Pada AppBar pojok kanan atas menu Beranda, terdapat ikon buku terbuka (**Buku Panduan**). Tekan ikon tersebut untuk melihat daftar dokumen PDF panduan resmi yang dipublikasikan oleh Administrator kampus. Dokumen dapat langsung dibuka melalui aplikasi penampil PDF perangkat Anda.
+
+---
+
+## 6. Sistem Presensi Kehadiran Kelas (QR Code & Manual)
+
+Farlean LMS dilengkapi fitur **Presensi Kehadiran Terintegrasi** berbasis QR Code yang mendukung pemindaian kamera langsung (*live camera*), analisis gambar QR dari galeri perangkat, serta input kode sesi manual sebagai cadangan.
+
+### 6.1 Ikhtisar Sistem Presensi dan Titik Akses
+- **Bagi Mahasiswa**:
+  - **Dari Halaman Detail Pertemuan**: Tekan tombol utama **Isi Absensi / Scan QR** pada kartu informasi pertemuan (tersedia saat pertemuan telah dipublikasikan/dibuka).
+  - **Dari Tab Absensi Kelas**: Buka kelas, pilih tab **Absensi**, lalu tekan tombol **Isi Absen** pada pertemuan yang belum tercatat kehadirannya. Tab ini juga menampilkan persentase capaian kehadiran pribadi Anda.
+- **Bagi Dosen / Pengajar**:
+  - **Dari Halaman Detail Pertemuan**: Tekan ikon menu titik tiga (`⋮`) di pojok kanan atas layar, lalu pilih **Buka Sesi QR Absensi**.
+  - **Dari Tab Absensi Kelas**: Pilih pertemuan pada dropdown daftar pertemuan, lalu tekan tombol ikon QR (**Buka Sesi QR Absensi**) di samping pemilih pertemuan.
+
+### 6.2 Membuka Sesi QR Absensi (Khusus Dosen / Pengajar)
+1. Buka kelas dan pilih pertemuan yang sedang berlangsung.
+2. Buka menu **Buka Sesi QR Absensi**.
+3. Sistem secara otomatis membuat sesi presensi aktif dengan masa berlaku **15 menit** dan menampilkan:
+   - **Gambar QR Code** yang dapat dipindai langsung oleh mahasiswa dari layar proyektor atau dibagikan sebagai tangkapan layar.
+   - **Kode Sesi Mahasiswa** (6 karakter alfanumerik huruf kapital, contoh: `K7M8P2`) beserta tombol salin sebagai alternatif input manual.
+   - **Penghitung Waktu Mundur (Timer)** sisa durasi sesi aktif.
+4. Jika waktu perkuliahan/presensi telah selesai lebih awal, tekan tombol **Akhiri Sesi** untuk menutup sesi QR secara manual agar tidak lagi menerima presensi baru.
+
+### 6.3 Mengisi Presensi Menggunakan Kamera Langsung (Mahasiswa)
+1. Buka modal presensi melalui tombol **Isi Absensi / Scan QR** pada Detail Pertemuan atau tombol **Isi Absen** pada tab Absensi.
+2. Tekan tombol utama **Buka Kamera / Scan QR**.
+3. Jika aplikasi meminta izin akses kamera untuk pertama kali, pilih **Izinkan (Allow)**.
+4. Arahkan kotak panduan pemindai di layar ke arah QR Code yang ditampilkan oleh Dosen.
+5. Jika ruangan redup, tekan tombol ikon lampu kilat (**Flash / Torch**) di kiri bawah pemindai untuk menyalakan lampu kamera perangkat.
+6. Begitu QR Code terbaca:
+   - Sistem memvalidasi kesesuaian identitas kelas (`classId`) dan pertemuan (`meetingId`) secara otomatis.
+   - Kode sesi diisikan dan dikirim ke server secara otomatis (**Auto-Submit**).
+   - Notifikasi hijau *"Kehadiran berhasil dicatat!"* akan tampil dan dialog menutup otomatis setelah beberapa saat.
+
+### 6.4 Mengisi Presensi dengan Foto QR dari Galeri Perangkat
+Fitur ini berguna apabila Anda mengikuti perkuliahan daring/hybrid dan menerima tangkapan layar (*screenshot*) QR Code dari pengajar, atau apabila perangkat mengalami kendala izin kamera:
+1. Anda dapat mengakses fitur ini dari dua tempat:
+   - Langsung dari modal presensi dengan menekan tombol **Pilih Foto QR dari Galeri**.
+   - Dari bagian bawah jendela pemindai kamera (atau layar fallback ketika izin kamera ditolak) dengan menekan tombol **Pilih Foto QR dari Galeri**.
+2. Jika pemindai kamera sedang aktif, aplikasi akan menghentikan sementara kamera secara aman sebelum membuka galeri foto perangkat.
+3. Pilih gambar/foto yang memuat QR Code sesi absensi.
+4. Aplikasi akan menganalisis gambar QR secara otomatis dan langsung mencatat kehadiran (**Auto-Submit**).
+5. Jika Anda membatalkan pemilihan gambar dari jendela kamera, pratinjau kamera akan aktif kembali secara otomatis.
+
+### 6.5 Mengisi Presensi Menggunakan Kode Sesi Manual
+Apabila kamera atau gambar QR tidak dapat digunakan:
+1. Pada modal presensi, lihat bagian di bawah pemisah **"atau masukkan kode manual"**.
+2. Ketikkan **6 karakter Kode Sesi** yang ditampilkan oleh pengajar (contoh: `A7K9P2`) pada kolom input.
+3. Tekan tombol **Catat Kehadiran** untuk mengirimkan data presensi Anda.
+
+### 6.6 Rekapitulasi Kehadiran & Penyesuaian Status oleh Dosen
+Pada tab **Absensi** di halaman detail kelas, Dosen pengajar dapat memantau dan memperbarui status kehadiran mahasiswa secara menyeluruh:
+1. Pilih pertemuan yang ingin diperiksa pada pemilih pertemuan (`P1: ...`, `P2: ...`).
+2. Bar **KPI Ringkasan** menampilkan jumlah mahasiswa berdasarkan status: **Hadir**, **Izin**, **Sakit**, **Tidak Hadir**, dan **Belum Diisi**.
+3. Setiap baris mahasiswa menampilkan lencana metode pencatatan (**QR** bagi mahasiswa yang memindai QR/kode sesi, atau **Manual** jika dicatat langsung oleh dosen).
+4. Untuk mengubah status kehadiran mahasiswa (misalnya mahasiswa berhalangan karena sakit atau izin):
+   - Tekan tombol pilihan status (**Hadir**, **Izin**, **Sakit**, atau **Tidak Hadir**) pada baris mahasiswa terkait.
+   - Banner kuning akan muncul menunjukkan jumlah perubahan yang belum disimpan.
+   - Tekan tombol **Simpan** pada banner tersebut untuk menyimpan seluruh perubahan secara serentak ke database.
+
+### 6.7 Tanya Jawab & Penanganan Kendala Presensi
+- **Pertanyaan: Muncul pesan *"Kode QR ini bukan untuk kelas ini"* atau *"Kode QR ini untuk pertemuan yang berbeda"* saat memindai QR.**
+  - *Solusi*: Anda memindai QR Code milik kelas lain atau pertemuan sebelumnya. Pastikan Anda membuka halaman pertemuan yang sesuai dengan QR Code yang ditampilkan pengajar hari ini.
+- **Pertanyaan: Muncul pesan *"Tidak ditemukan kode QR pada gambar yang dipilih"* saat memilih foto dari galeri.**
+  - *Solusi*: Pastikan gambar QR Code terlihat jelas, tidak terpotong terlalu rapat di bagian tepi kotak QR, dan tidak buram/pecah.
+- **Pertanyaan: Saya menolak izin kamera, apakah saya masih bisa mengisi absensi?**
+  - *Solusi*: Ya. Anda tetap dapat menekan **Pilih Foto QR dari Galeri** pada layar peringatan kamera atau memasukkan 6 karakter kode sesi pada kolom manual di modal presensi.
+- **Pertanyaan: Sesi QR sudah kedaluwarsa sebelum saya sempat memindai.**
+  - *Solusi*: Sesi QR berlaku selama 15 menit sejak dibuka. Mintalah dosen untuk membuka sesi QR baru atau mencatat status kehadiran Anda secara manual melalui tab Absensi.
 
 ---
 
