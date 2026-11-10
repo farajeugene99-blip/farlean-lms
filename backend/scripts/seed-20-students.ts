@@ -3,7 +3,13 @@ import path from 'path';
 import type { UserRecord } from 'firebase-admin/auth';
 
 /**
- * Script Seeding 20 Akun Sampel Mahasiswa UNESA & Auto-Join Kelas JARKOM25
+ * Script Seeding 20 Akun Sampel Mahasiswa UNESA & Auto-Join Kelas Target
+ *
+ * Kelas Target Default:
+ * - JARKOM25 (Jaringan Komputer)
+ * - PEMOL25  (Pemrograman Mobile)
+ * - PEMVIS25 (Pemrograman Visual)
+ * - PEMEB25  (Pemrograman Web)
  *
  * Spesifikasi Akun:
  * - Email: mhs01@mhs.unesa.ac.id s/d mhs20@mhs.unesa.ac.id
@@ -16,6 +22,7 @@ import type { UserRecord } from 'firebase-admin/auth';
  * Penggunaan:
  *   ALLOW_PRODUCTION_SEED=true npm run seed:students
  *   Atau: npx tsx scripts/seed-20-students.ts --production
+ *   Filter kelas tertentu: npx tsx scripts/seed-20-students.ts --production --classes=PEMOL25,PEMVIS25,PEMEB25
  */
 
 // 1. Baca file environment (temp prod.env terlebih dahulu, lalu .env.local) jika variabel belum diset
@@ -112,7 +119,28 @@ interface StudentSample {
 }
 
 const DEFAULT_PASSWORD = 'Mahasiswa123!';
-const TARGET_CLASS_CODE = 'JARKOM25';
+const DEFAULT_TARGET_CLASS_CODES = ['JARKOM25', 'PEMOL25', 'PEMVIS25', 'PEMEB25'];
+
+function parseTargetClassCodes(): string[] {
+  const arg = process.argv.find((a) => a.startsWith('--classes='));
+  const raw = arg ? arg.slice('--classes='.length) : process.env.SEED_CLASS_CODES;
+  if (!raw || !raw.trim()) {
+    return DEFAULT_TARGET_CLASS_CODES;
+  }
+  const parsed = raw
+    .split(',')
+    .map((code) => code.trim().toUpperCase())
+    .filter(Boolean);
+  return parsed.length > 0 ? Array.from(new Set(parsed)) : DEFAULT_TARGET_CLASS_CODES;
+}
+
+const TARGET_CLASS_CODES = parseTargetClassCodes();
+
+interface TargetClassInfo {
+  id: string;
+  code: string;
+  name: string;
+}
 
 const STUDENTS: StudentSample[] = [
   { email: 'mhs01@mhs.unesa.ac.id', nim: '24050974001', name: 'Aditya Pratama' },
@@ -192,21 +220,37 @@ async function main() {
 
   console.log('\n========================================================');
   console.log(`🚀 Memulai Provisioning 20 Akun Mahasiswa UNESA (${PROJECT_ID_LABEL(projectId)})`);
+  console.log(`🎯 Target Kelas: ${TARGET_CLASS_CODES.join(', ')}`);
   console.log('========================================================\n');
 
-  // 1. Temukan kelas target JARKOM25
-  const targetClass = await findTargetClass(db, TARGET_CLASS_CODE);
-  if (targetClass) {
-    console.log(`✅ Kelas target ditemukan: "${targetClass.name}" (ID: ${targetClass.id}, Kode: ${TARGET_CLASS_CODE})`);
-  } else {
-    console.warn(`⚠️ Peringatan: Dokumen kelas dengan kode "${TARGET_CLASS_CODE}" tidak ditemukan di database.`);
-    console.warn('   Akun mahasiswa akan tetap di-provisioning, namun proses auto-join dilewati.');
+  // 1. Temukan semua kelas target
+  const targetClasses: TargetClassInfo[] = [];
+  const missingClassCodes: string[] = [];
+
+  for (const code of TARGET_CLASS_CODES) {
+    const found = await findTargetClass(db, code);
+    if (found) {
+      targetClasses.push({ id: found.id, code, name: found.name });
+      console.log(`✅ Kelas target ditemukan: "${found.name}" (ID: ${found.id}, Kode: ${code})`);
+    } else {
+      missingClassCodes.push(code);
+      console.warn(`⚠️ Peringatan: Dokumen kelas dengan kode "${code}" tidak ditemukan di database.`);
+    }
+  }
+
+  if (targetClasses.length === 0) {
+    console.warn('\n⚠️ Tidak ada kelas target yang ditemukan. Auto-join ke kelas akan dilewati.\n');
   }
 
   let createdCount = 0;
   let updatedCount = 0;
-  let enrolledCount = 0;
+  let enrolledStudentCount = 0;
+  let totalMembershipsEnrolled = 0;
   let errorCount = 0;
+  const classEnrollCounts = new Map<string, number>();
+  for (const tc of targetClasses) {
+    classEnrollCounts.set(tc.code, 0);
+  }
 
   // 2. Eksekusi sekuensial (for...of) untuk menghindari rate limit Firebase Auth Production
   for (const [idx, student] of STUDENTS.entries()) {
@@ -255,37 +299,56 @@ async function main() {
         nimNip: student.nim,
       });
 
-      // 5. Auto-join ke kelas JARKOM25 jika kelas ditemukan (skema 100% identik dengan join-class.ts)
-      let joinStatus = 'Skip (No Class)';
-      if (targetClass) {
-        const memberRef = db.collection('classes').doc(targetClass.id).collection('members').doc(userRecord.uid);
-        const enrolledRef = db.collection('users').doc(userRecord.uid).collection('enrolled_classes').doc(targetClass.id);
-        const [memberSnap, enrolledSnap] = await Promise.all([memberRef.get(), enrolledRef.get()]);
-
-        const memberData: Record<string, any> = {
-          display_name: student.name,
-          account_type: 'MAHASISWA',
-          status: 'active',
-        };
-        if (!memberSnap.exists || !memberSnap.data()?.joined_at) {
-          memberData.joined_at = FieldValue.serverTimestamp();
-        }
-
-        const enrolledData: Record<string, any> = {
-          class_id: targetClass.id,
-          status: 'active',
-        };
-        if (!enrolledSnap.exists || !enrolledSnap.data()?.joined_at) {
-          enrolledData.joined_at = FieldValue.serverTimestamp();
-        }
-
+      // 5. Auto-join ke semua kelas target yang ditemukan (skema 100% identik dengan join-class.ts)
+      let joinStatus = 'Skip (No Target Classes)';
+      if (targetClasses.length > 0) {
         const batch = db.batch();
-        batch.set(memberRef, memberData, { merge: true });
-        batch.set(enrolledRef, enrolledData, { merge: true });
-        await batch.commit();
+        const joinedCodes: string[] = [];
 
-        enrolledCount++;
-        joinStatus = `Enrolled to ${TARGET_CLASS_CODE}`;
+        for (const targetClass of targetClasses) {
+          const memberRef = db
+            .collection('classes')
+            .doc(targetClass.id)
+            .collection('members')
+            .doc(userRecord.uid);
+          const enrolledRef = db
+            .collection('users')
+            .doc(userRecord.uid)
+            .collection('enrolled_classes')
+            .doc(targetClass.id);
+
+          const [memberSnap, enrolledSnap] = await Promise.all([
+            memberRef.get(),
+            enrolledRef.get(),
+          ]);
+
+          const memberData: Record<string, any> = {
+            display_name: student.name,
+            account_type: 'MAHASISWA',
+            status: 'active',
+          };
+          if (!memberSnap.exists || !memberSnap.data()?.joined_at) {
+            memberData.joined_at = FieldValue.serverTimestamp();
+          }
+
+          const enrolledData: Record<string, any> = {
+            class_id: targetClass.id,
+            status: 'active',
+          };
+          if (!enrolledSnap.exists || !enrolledSnap.data()?.joined_at) {
+            enrolledData.joined_at = FieldValue.serverTimestamp();
+          }
+
+          batch.set(memberRef, memberData, { merge: true });
+          batch.set(enrolledRef, enrolledData, { merge: true });
+          joinedCodes.push(targetClass.code);
+          classEnrollCounts.set(targetClass.code, (classEnrollCounts.get(targetClass.code) || 0) + 1);
+        }
+
+        await batch.commit();
+        enrolledStudentCount++;
+        totalMembershipsEnrolled += joinedCodes.length;
+        joinStatus = `Enrolled (${joinedCodes.join(', ')})`;
       }
 
       console.log(`OK (Claims: USER, Role: ${bootstrapRes.role}, NIM: ${bootstrapRes.nim}, ${joinStatus})`);
@@ -295,30 +358,40 @@ async function main() {
     }
   }
 
-  // 6. Update counter jumlah anggota pada dokumen kelas target
-  if (targetClass) {
-    try {
-      const membersColl = db.collection('classes').doc(targetClass.id).collection('members');
-      const countSnap = await membersColl.where('status', '==', 'active').count().get();
-      const totalMembers = countSnap.data().count;
+  // 6. Update counter jumlah anggota pada setiap dokumen kelas target
+  if (targetClasses.length > 0) {
+    console.log('\n📊 Memperbarui counter member_count kelas target:');
+    for (const targetClass of targetClasses) {
+      try {
+        const membersColl = db.collection('classes').doc(targetClass.id).collection('members');
+        const countSnap = await membersColl.where('status', '==', 'active').count().get();
+        const totalMembers = countSnap.data().count;
 
-      await db.collection('classes').doc(targetClass.id).update({
-        member_count: totalMembers,
-        updated_at: FieldValue.serverTimestamp(),
-      });
+        await db.collection('classes').doc(targetClass.id).update({
+          member_count: totalMembers,
+          updated_at: FieldValue.serverTimestamp(),
+        });
 
-      console.log(`\n📊 Counter anggota kelas "${targetClass.name}" berhasil diperbarui: ${totalMembers} anggota aktif.`);
-    } catch (counterErr: any) {
-      console.warn('⚠️ Gagal memperbarui counter member_count:', counterErr?.message);
+        console.log(`   - "${targetClass.name}" (${targetClass.code}): ${totalMembers} anggota aktif.`);
+      } catch (counterErr: any) {
+        console.warn(`   ⚠️ Gagal memperbarui counter member_count untuk ${targetClass.code}:`, counterErr?.message);
+      }
     }
   }
 
   console.log('\n========================================================');
   console.log('🎉 SEEDING SELESAI');
-  console.log(`- Akun Baru Dibuat    : ${createdCount}`);
-  console.log(`- Akun Diperbarui     : ${updatedCount}`);
-  console.log(`- Berhasil Masuk Kelas: ${enrolledCount}/${STUDENTS.length}`);
-  console.log(`- Gagal / Error       : ${errorCount}`);
+  console.log(`- Akun Baru Dibuat        : ${createdCount}`);
+  console.log(`- Akun Diperbarui         : ${updatedCount}`);
+  console.log(`- Mahasiswa Terdaftar     : ${enrolledStudentCount}/${STUDENTS.length}`);
+  console.log(`- Total Record Membership : ${totalMembershipsEnrolled}`);
+  for (const [code, count] of classEnrollCounts.entries()) {
+    console.log(`  * ${code.padEnd(10)}: ${count} mahasiswa`);
+  }
+  if (missingClassCodes.length > 0) {
+    console.log(`- Kelas Tidak Ditemukan   : ${missingClassCodes.join(', ')}`);
+  }
+  console.log(`- Gagal / Error           : ${errorCount}`);
   console.log('========================================================\n');
 }
 
