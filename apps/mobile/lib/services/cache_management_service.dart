@@ -1,6 +1,7 @@
-import 'dart:io' if (dart.library.html) 'dart:html';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'cache_disk_helper_stub.dart'
+    if (dart.library.io) 'cache_disk_helper_io.dart' as disk_helper;
 
 class CacheManagementService {
   static const Set<String> _safeExtensions = {
@@ -71,48 +72,14 @@ class CacheManagementService {
   /// Mengambil total ukuran berkas sementara aman di Directory.systemTemp (dalam bytes)
   Future<int> getDiskTempSizeBytes() async {
     if (kIsWeb) return 0;
-
-    try {
-      final tempDir = Directory.systemTemp;
-      if (!tempDir.existsSync()) return 0;
-
-      int totalBytes = 0;
-      await for (final entity in tempDir.list(recursive: true, followLinks: false)) {
-        if (entity is File && isSafeTempFile(entity.path)) {
-          try {
-            totalBytes += await entity.length();
-          } catch (_) {}
-        }
-      }
-      return totalBytes;
-    } catch (e) {
-      debugPrint('CacheManagementService: Gagal menghitung disk temp size: $e');
-      return 0;
-    }
+    return disk_helper.getDiskTempSizeBytes(isSafeTempFile);
   }
 
   /// Membersihkan berkas sementara yang aman pada Directory.systemTemp
   /// Menghindari folder shader cache atau engine internal Flutter
   Future<int> clearDiskTempFiles() async {
     if (kIsWeb) return 0;
-
-    int deletedCount = 0;
-    try {
-      final tempDir = Directory.systemTemp;
-      if (!tempDir.existsSync()) return 0;
-
-      await for (final entity in tempDir.list(recursive: true, followLinks: false)) {
-        if (entity is File && isSafeTempFile(entity.path)) {
-          try {
-            await entity.delete();
-            deletedCount++;
-          } catch (_) {}
-        }
-      }
-    } catch (e) {
-      debugPrint('CacheManagementService: Gagal membersihkan disk temp files: $e');
-    }
-    return deletedCount;
+    return disk_helper.clearDiskTempFiles(isSafeTempFile);
   }
 
   /// Membersihkan seluruh cache (RAM dan safe disk temp)

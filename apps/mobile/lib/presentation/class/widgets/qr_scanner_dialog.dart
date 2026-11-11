@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -170,6 +171,16 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
 
   /// Memilih foto dari galeri langsung dari tombol dialog
   Future<void> _pickImageFromGallery() async {
+    if (kIsWeb) {
+      final l10n = AppLocalizations.of(context);
+      setState(() {
+        _errorMessage = l10n.qrAttendanceImageProcessFailed(
+          'Pemindaian QR dari gambar galeri belum didukung di browser. Silakan gunakan kamera atau masukkan kode sesi manual.',
+        );
+      });
+      return;
+    }
+
     setState(() {
       _errorMessage = null;
     });
@@ -406,21 +417,23 @@ class _QrScannerDialogState extends State<QrScannerDialog> {
                   elevation: 2,
                 ),
               ),
-              const SizedBox(height: 8),
+              if (!kIsWeb) ...[
+                const SizedBox(height: 8),
 
-              // Tombol Cadangan: Pilih Foto QR dari Galeri langsung
-              OutlinedButton.icon(
-                onPressed: _isSubmitting ? null : _pickImageFromGallery,
-                icon: const Icon(Icons.photo_library_rounded, size: 18),
-                label: Text(
-                  l10n.qrAttendancePickGalleryBtn,
-                  style: const TextStyle(fontSize: 13),
+                // Tombol Cadangan: Pilih Foto QR dari Galeri langsung
+                OutlinedButton.icon(
+                  onPressed: _isSubmitting ? null : _pickImageFromGallery,
+                  icon: const Icon(Icons.photo_library_rounded, size: 18),
+                  label: Text(
+                    l10n.qrAttendancePickGalleryBtn,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
                 ),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
+              ],
               const SizedBox(height: 16),
 
               // Pemisah Divider
@@ -586,7 +599,7 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
   }
 
   Future<void> _pickFromGallery() async {
-    if (_isProcessingGallery || _isDispatched) return;
+    if (kIsWeb || _isProcessingGallery || _isDispatched) return;
     setState(() => _isProcessingGallery = true);
 
     try {
@@ -744,16 +757,25 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                l10n.qrAttendanceCameraFallbackGalleryDesc,
+                                kIsWeb
+                                    ? l10n.qrAttendanceEnterCodeInstruction
+                                    : l10n.qrAttendanceCameraFallbackGalleryDesc,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(fontSize: 12.5, color: Colors.grey),
                               ),
                               const SizedBox(height: 16),
-                              ElevatedButton.icon(
-                                onPressed: _pickFromGallery,
-                                icon: const Icon(Icons.photo_library_rounded),
-                                label: Text(l10n.qrAttendancePickGalleryBtn),
-                              ),
+                              if (kIsWeb)
+                                ElevatedButton.icon(
+                                  onPressed: () => Navigator.of(context).pop(),
+                                  icon: const Icon(Icons.keyboard_rounded),
+                                  label: Text(l10n.btnClose),
+                                )
+                              else
+                                ElevatedButton.icon(
+                                  onPressed: _pickFromGallery,
+                                  icon: const Icon(Icons.photo_library_rounded),
+                                  label: Text(l10n.qrAttendancePickGalleryBtn),
+                                ),
                             ],
                           ),
                         ),
@@ -790,50 +812,66 @@ class _QrScannerBottomSheetState extends State<_QrScannerBottomSheet> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               color: surfaceColor,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  // Tombol Torch/Flash
-                  ValueListenableBuilder<MobileScannerState>(
-                    valueListenable: _controller,
-                    builder: (context, state, child) {
-                      final isTorchOn = state.torchState == TorchState.on;
-                      final isAvailable = state.torchState != TorchState.unavailable;
-
-                      return IconButton.filledTonal(
-                        onPressed: isAvailable ? () => _controller.toggleTorch() : null,
-                        icon: Icon(
-                          isTorchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-                          color: isTorchOn ? Colors.amber : (isAvailable ? null : Colors.grey),
-                        ),
-                        tooltip: isTorchOn ? l10n.qrAttendanceTorchOnTooltip : l10n.qrAttendanceTorchOffTooltip,
-                        style: IconButton.styleFrom(
-                          padding: const EdgeInsets.all(14),
-                        ),
-                      );
-                    },
-                  ),
-
-                  // Tombol Pilih Foto QR dari Galeri
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 12),
-                      child: ElevatedButton.icon(
-                        onPressed: _isProcessingGallery ? null : _pickFromGallery,
-                        icon: const Icon(Icons.photo_library_rounded, size: 20),
+              child: kIsWeb
+                  ? SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.keyboard_rounded, size: 20),
                         label: Text(
-                          l10n.qrAttendancePickGalleryBtn,
+                          l10n.qrAttendanceOrManual,
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        style: ElevatedButton.styleFrom(
+                        style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        // Tombol Torch/Flash
+                        ValueListenableBuilder<MobileScannerState>(
+                          valueListenable: _controller,
+                          builder: (context, state, child) {
+                            final isTorchOn = state.torchState == TorchState.on;
+                            final isAvailable = state.torchState != TorchState.unavailable;
+
+                            return IconButton.filledTonal(
+                              onPressed: isAvailable ? () => _controller.toggleTorch() : null,
+                              icon: Icon(
+                                isTorchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                                color: isTorchOn ? Colors.amber : (isAvailable ? null : Colors.grey),
+                              ),
+                              tooltip: isTorchOn ? l10n.qrAttendanceTorchOnTooltip : l10n.qrAttendanceTorchOffTooltip,
+                              style: IconButton.styleFrom(
+                                padding: const EdgeInsets.all(14),
+                              ),
+                            );
+                          },
+                        ),
+
+                        // Tombol Pilih Foto QR dari Galeri
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: ElevatedButton.icon(
+                              onPressed: _isProcessingGallery ? null : _pickFromGallery,
+                              icon: const Icon(Icons.photo_library_rounded, size: 20),
+                              label: Text(
+                                l10n.qrAttendancePickGalleryBtn,
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
           ),
         ],

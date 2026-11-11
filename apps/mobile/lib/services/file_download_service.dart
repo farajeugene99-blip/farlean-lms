@@ -1,11 +1,12 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
-import 'package:open_filex/open_filex.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:open_filex/open_filex.dart' show OpenResult, ResultType;
+import 'package:url_launcher/url_launcher.dart';
 import 'cloudinary_upload_service.dart';
+import 'file_download_io_stub.dart'
+    if (dart.library.io) 'file_download_io_native.dart' as io_helper;
 
 class DownloadResult {
   final bool success;
@@ -13,6 +14,7 @@ class DownloadResult {
   final String? fileName;
   final int totalBytes;
   final String? errorMessage;
+  final bool downloadedInBrowser;
 
   const DownloadResult({
     required this.success,
@@ -20,6 +22,7 @@ class DownloadResult {
     this.fileName,
     this.totalBytes = 0,
     this.errorMessage,
+    this.downloadedInBrowser = false,
   });
 }
 
@@ -75,80 +78,13 @@ class FileDownloadService {
 
   /// Membuka berkas yang telah diunduh dengan aplikasi bawaan perangkat
   static Future<OpenResult> openDownloadedFile(String filePath) async {
-    try {
-      final file = File(filePath);
-      if (await file.exists()) {
-        return await OpenFilex.open(filePath);
-      }
-    } catch (e) {
-      debugPrint('FileDownloadService: Gagal membuka berkas: $e');
+    if (kIsWeb) {
+      return OpenResult(
+        type: ResultType.error,
+        message: 'Membuka berkas lokal tidak didukung di browser',
+      );
     }
-    return OpenResult(
-      type: ResultType.fileNotFound,
-      message: 'Berkas tidak ditemukan',
-    );
-  }
-
-  /// Menentukan nama berkas yang aman dan unik di direktori tujuan
-  File _resolveUniqueFile(Directory dir, String fileName) {
-    var sanitizedName = fileName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
-    if (sanitizedName.isEmpty) sanitizedName = 'dokumen_unduhan';
-
-    var candidate = File('${dir.path}/$sanitizedName');
-    if (!candidate.existsSync()) return candidate;
-
-    final dotIndex = sanitizedName.lastIndexOf('.');
-    final nameWithoutExt = dotIndex != -1 ? sanitizedName.substring(0, dotIndex) : sanitizedName;
-    final ext = dotIndex != -1 ? sanitizedName.substring(dotIndex) : '';
-
-    var counter = 1;
-    while (candidate.existsSync()) {
-      candidate = File('${dir.path}/$nameWithoutExt ($counter)$ext');
-      counter++;
-    }
-    return candidate;
-  }
-
-  /// Mendapatkan direktori target penyimpanan dengan fallback bertingkat
-  Future<Directory> _getPrimaryDownloadDirectory() async {
-    if (!kIsWeb && Platform.isAndroid) {
-      final publicDir = Directory('/storage/emulated/0/Download');
-      try {
-        if (publicDir.existsSync()) {
-          // Uji izin tulis direktori publik Android
-          final testPath = '${publicDir.path}/.test_perm_${DateTime.now().millisecondsSinceEpoch}';
-          final testFile = File(testPath);
-          testFile.writeAsStringSync('test');
-          testFile.deleteSync();
-          return publicDir;
-        }
-      } catch (_) {
-        // Fallback jika Scoped Storage menolak akses langsung
-      }
-    }
-
-    try {
-      final downloadsDir = await getDownloadsDirectory();
-      if (downloadsDir != null && downloadsDir.existsSync()) {
-        return downloadsDir;
-      }
-    } catch (_) {}
-
-    try {
-      if (!kIsWeb && Platform.isAndroid) {
-        final externalDirs = await getExternalStorageDirectories(type: StorageDirectory.downloads);
-        if (externalDirs != null && externalDirs.isNotEmpty && externalDirs.first.existsSync()) {
-          return externalDirs.first;
-        }
-      }
-    } catch (_) {}
-
-    try {
-      final appDocDir = await getApplicationDocumentsDirectory();
-      return appDocDir;
-    } catch (_) {}
-
-    return Directory.systemTemp;
+    return io_helper.openLocalFile(filePath);
   }
 
   /// Mengunduh berkas dengan notifikasi progres lokal dan proteksi aturan keamanan
@@ -161,109 +97,81 @@ class FileDownloadService {
 
     final cleanUrl = CloudinaryUploadService.getCleanUrl(rawUrl);
     final notificationId = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-
     int lastNotificationTime = 0;
-    IOSink? fileSink;
-    File? destinationFile;
 
     try {
       final uri = Uri.parse(cleanUrl);
-      final request = http.Request('GET', uri);
-      final response = await _httpClient.send(request);
-
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw HttpException('Server merespons status ${response.statusCode}');
-      }
-
-      final totalBytes = response.contentLength ?? -1;
-      int receivedBytes = 0;
-
-      // Resolusi direktori & berkas target
-      var targetDir = await _getPrimaryDownloadDirectory();
-      destinationFile = _resolveUniqueFile(targetDir, targetFileName);
+      http.StreamedResponse response;
 
       try {
-        fileSink = destinationFile.openWrite();
-      } catch (_) {
-        // Aturan 3: Fallback Scoped Storage Android 11+
-        Directory fallbackDir;
-        try {
-          fallbackDir = await getApplicationDocumentsDirectory();
-        } catch (_) {
-          fallbackDir = Directory.systemTemp;
+        final request = http.Request('GET', uri);
+        response = await _httpClient.send(request);
+      } on http.ClientException catch (e) {
+        if (kIsWeb && (uri.scheme == 'http' || uri.scheme == 'https')) {
+          final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+          if (launched) {
+            onProgress?.call(0, 0, 100.0);
+            return DownloadResult(
+              success: true,
+              fileName: targetFileName,
+              totalBytes: 0,
+              downloadedInBrowser: true,
+            );
+          }
         }
-        destinationFile = _resolveUniqueFile(fallbackDir, targetFileName);
-        fileSink = destinationFile.openWrite();
+        return DownloadResult(
+          success: false,
+          errorMessage: e.toString().replaceFirst('Exception: ', ''),
+        );
       }
 
-      // Tampilkan notifikasi awal
-      _showProgressNotification(
-        id: notificationId,
-        fileName: targetFileName,
-        receivedBytes: 0,
-        totalBytes: totalBytes,
-      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception('Server merespons status ${response.statusCode}');
+      }
 
-      await for (final chunk in response.stream) {
-        fileSink.add(chunk);
-        receivedBytes += chunk.length;
-
-        // Aturan 1: Pencegahan Crash NaN/Infinity jika totalBytes <= 0
-        final double? percent;
-        if (totalBytes > 0) {
-          final calculated = (receivedBytes / totalBytes) * 100.0;
-          percent = calculated.clamp(0.0, 100.0);
-        } else {
-          percent = null;
-        }
-
-        onProgress?.call(receivedBytes, totalBytes, percent);
-
-        // Aturan 2: Throttling notifikasi status bar maksimal 1x setiap 500ms
-        final now = DateTime.now().millisecondsSinceEpoch;
-        if (now - lastNotificationTime >= 500) {
-          lastNotificationTime = now;
-          _showProgressNotification(
+      final saveResult = await io_helper.saveStreamedDownload(
+        response: response,
+        uri: uri,
+        targetFileName: targetFileName,
+        onProgress: onProgress,
+        onProgressThrottle: (receivedBytes, totalBytes) {
+          // Aturan 2: Throttling notifikasi status bar maksimal 1x setiap 500ms
+          final now = DateTime.now().millisecondsSinceEpoch;
+          if (now - lastNotificationTime >= 500) {
+            lastNotificationTime = now;
+            _showProgressNotification(
+              id: notificationId,
+              fileName: targetFileName,
+              receivedBytes: receivedBytes,
+              totalBytes: totalBytes,
+            );
+          }
+        },
+        onComplete: (filePath) async {
+          await _showCompletedNotification(
             id: notificationId,
             fileName: targetFileName,
-            receivedBytes: receivedBytes,
-            totalBytes: totalBytes,
+            filePath: filePath,
           );
-        }
-      }
-
-      await fileSink.flush();
-      await fileSink.close();
-      fileSink = null;
-
-      onProgress?.call(receivedBytes, totalBytes, 100.0);
-
-      // Aturan 2: Jeda singkat 250ms sebelum notifikasi selesai agar tidak kena rate-limit OS
-      await Future.delayed(const Duration(milliseconds: 250));
-
-      await _showCompletedNotification(
-        id: notificationId,
-        fileName: targetFileName,
-        filePath: destinationFile.path,
+        },
       );
+
+      if (!saveResult.success) {
+        _cancelNotification(notificationId);
+        return DownloadResult(
+          success: false,
+          errorMessage: saveResult.errorMessage ?? 'Gagal menyimpan berkas',
+        );
+      }
 
       return DownloadResult(
         success: true,
-        filePath: destinationFile.path,
+        filePath: saveResult.filePath,
         fileName: targetFileName,
-        totalBytes: receivedBytes,
+        totalBytes: saveResult.totalBytes,
+        downloadedInBrowser: kIsWeb,
       );
     } catch (e) {
-      try {
-        await fileSink?.close();
-      } catch (_) {}
-
-      if (destinationFile != null && destinationFile.existsSync()) {
-        try {
-          destinationFile.deleteSync();
-        } catch (_) {}
-      }
-
       _cancelNotification(notificationId);
 
       return DownloadResult(
@@ -335,7 +243,7 @@ class FileDownloadService {
 
     const details = NotificationDetails(
       android: androidDetails,
-      iOS: const DarwinNotificationDetails(),
+      iOS: DarwinNotificationDetails(),
     );
 
     try {

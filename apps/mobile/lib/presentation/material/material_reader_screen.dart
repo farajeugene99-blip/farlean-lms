@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:go_router/go_router.dart';
@@ -15,7 +16,6 @@ import '../../services/cloudinary_upload_service.dart';
 import '../../services/file_download_service.dart';
 import '../ai/ai_tutor_screen.dart';
 import '../common/error_view.dart';
-import '../common/loading_indicator.dart';
 import '../common/skeleton_box.dart';
 
 class MaterialReaderScreen extends StatefulWidget {
@@ -487,19 +487,29 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
 
       if (!mounted) return;
       setState(() => _isDownloading = false);
+      if (!context.mounted) return;
 
-      if (result.success && result.filePath != null) {
+      if (result.success) {
         final l10n = AppLocalizations.of(context);
+        final canOpenLocalFile = !kIsWeb && result.filePath != null;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(l10n.materialDocumentDownloadSuccess),
             backgroundColor: AppTheme.success,
             duration: const Duration(seconds: 5),
-            action: SnackBarAction(
-              label: l10n.materialAttachmentOpen,
-              textColor: Colors.white,
-              onPressed: () => FileDownloadService.openDownloadedFile(result.filePath!),
-            ),
+            action: canOpenLocalFile
+                ? SnackBarAction(
+                    label: l10n.materialAttachmentOpen,
+                    textColor: Colors.white,
+                    onPressed: () => FileDownloadService.openDownloadedFile(result.filePath!),
+                  )
+                : (kIsWeb
+                    ? SnackBarAction(
+                        label: l10n.materialAttachmentOpen,
+                        textColor: Colors.white,
+                        onPressed: () => _openAttachmentUrl(context, rawUrl),
+                      )
+                    : null),
           ),
         );
       } else {
@@ -514,6 +524,8 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isDownloading = false);
+      }
+      if (context.mounted) {
         final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

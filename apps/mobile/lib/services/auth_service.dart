@@ -12,7 +12,7 @@ class AuthService {
   final FirebaseAuth? _auth;
   final FirebaseFirestore? _firestore;
   final http.Client _httpClient;
-  final GoogleSignIn _googleSignIn;
+  final GoogleSignIn? _googleSignIn;
 
   AuthService({
     FirebaseAuth? auth,
@@ -22,7 +22,7 @@ class AuthService {
   })  : _auth = auth ?? (Firebase.apps.isNotEmpty ? FirebaseAuth.instance : null),
         _firestore = firestore ?? (Firebase.apps.isNotEmpty ? FirebaseFirestore.instance : null),
         _httpClient = httpClient ?? http.Client(),
-        _googleSignIn = googleSignIn ?? GoogleSignIn();
+        _googleSignIn = googleSignIn ?? (kIsWeb ? null : GoogleSignIn());
 
   User? get currentFirebaseUser => _auth?.currentUser;
   Stream<User?> get authStateChanges => _auth?.authStateChanges() ?? const Stream.empty();
@@ -234,19 +234,41 @@ class AuthService {
     }
 
     try {
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) {
-        // Pengguna membatalkan dialog pemilihan akun Google
-        return null;
+      String? fallbackDisplayName;
+      String? fallbackPhotoUrl;
+      final UserCredential userCredential;
+
+      if (kIsWeb) {
+        final googleProvider = GoogleAuthProvider()
+          ..setCustomParameters({'prompt': 'select_account'});
+        userCredential = await auth.signInWithPopup(googleProvider);
+      } else {
+        final googleSignIn = _googleSignIn;
+        if (googleSignIn == null) {
+          throw FirebaseAuthException(
+            code: 'google-sign-in-failed',
+            message: 'Layanan Google Sign-In tidak tersedia.',
+          );
+        }
+
+        final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+        if (googleUser == null) {
+          // Pengguna membatalkan dialog pemilihan akun Google
+          return null;
+        }
+
+        fallbackDisplayName = googleUser.displayName;
+        fallbackPhotoUrl = googleUser.photoUrl;
+
+        final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+        final AuthCredential credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+
+        userCredential = await auth.signInWithCredential(credential);
       }
 
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-      final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      final UserCredential userCredential = await auth.signInWithCredential(credential);
       final User? user = userCredential.user;
       if (user == null) {
         throw FirebaseAuthException(
@@ -260,14 +282,20 @@ class AuthService {
       if (token != null) {
         await _callBootstrap(
           token: token,
-          name: user.displayName ?? googleUser.displayName,
-          photoUrl: user.photoURL ?? googleUser.photoUrl,
+          name: user.displayName ?? fallbackDisplayName,
+          photoUrl: user.photoURL ?? fallbackPhotoUrl,
           signInProvider: 'google.com',
         );
       }
 
       return await getUserProfile(user.uid);
-    } on FirebaseAuthException {
+    } on FirebaseAuthException catch (e) {
+      if (kIsWeb &&
+          (e.code == 'popup-closed-by-user' ||
+              e.code == 'cancelled-popup-request' ||
+              e.code == 'user-cancelled')) {
+        return null;
+      }
       rethrow;
     } catch (e) {
       throw FirebaseAuthException(
@@ -279,10 +307,12 @@ class AuthService {
 
   /// Keluar dari sesi aplikasi (Firebase Auth & Google Sign-In)
   Future<void> signOut() async {
-    try {
-      await _googleSignIn.signOut();
-    } catch (e) {
-      debugPrint('Catatan Google signOut: $e');
+    if (!kIsWeb && _googleSignIn != null) {
+      try {
+        await _googleSignIn.signOut();
+      } catch (e) {
+        debugPrint('Catatan Google signOut: $e');
+      }
     }
     await _auth?.signOut();
   }
@@ -387,6 +417,8 @@ class AuthService {
           return 'Sesi Anda telah kedaluwarsa. Harap keluar dan masuk kembali sebelum mengubah kata sandi.';
         case 'user-disabled':
           return 'Akun ini telah dinonaktifkan oleh administrator.';
+        case 'popup-blocked':
+          return 'Jendela masuk Google diblokir oleh browser. Silakan izinkan pop-up untuk situs ini lalu coba lagi.';
         case 'google-sign-in-failed':
           return 'Gagal masuk dengan Google. Silakan coba lagi.';
         default:

@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Firebase web config (local testing only, contains sensitive keys)
+web/firebaseconfig.ts
