@@ -1570,6 +1570,40 @@
     }
   },
 
+  "classMemberApprove": "Setujui",
+  "@classMemberApprove": { "description": "Tombol setujui anggota kelas yang berstatus pending" },
+
+  "classMemberReject": "Tolak",
+  "@classMemberReject": { "description": "Tombol tolak anggota kelas yang berstatus pending" },
+
+  "classMemberApproveConfirmTitle": "Setujui Anggota",
+  "@classMemberApproveConfirmTitle": { "description": "Judul dialog konfirmasi setujui anggota kelas" },
+
+  "classMemberApproveConfirmDesc": "Apakah Anda yakin ingin menyetujui {name} sebagai anggota aktif kelas?",
+  "@classMemberApproveConfirmDesc": {
+    "description": "Deskripsi dialog konfirmasi setujui anggota kelas",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+
+  "classMemberRejectConfirmTitle": "Tolak Anggota",
+  "@classMemberRejectConfirmTitle": { "description": "Judul dialog konfirmasi tolak anggota kelas" },
+
+  "classMemberRejectConfirmDesc": "Apakah Anda yakin ingin menolak permohonan {name} untuk bergabung ke kelas?",
+  "@classMemberRejectConfirmDesc": {
+    "description": "Deskripsi dialog konfirmasi tolak anggota kelas",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+
+  "classMemberApproveSuccess": "Berhasil menyetujui anggota kelas.",
+  "@classMemberApproveSuccess": { "description": "Pesan sukses menyetujui anggota kelas" },
+
+  "classMemberRejectSuccess": "Berhasil menolak pendaftaran anggota kelas.",
+  "@classMemberRejectSuccess": { "description": "Pesan sukses menolak anggota kelas" },
+
   "joinClassSuccessTitle": "Berhasil Bergabung",
   "@joinClassSuccessTitle": { "description": "Judul dialog hasil berhasil bergabung kelas" },
 
@@ -2098,8 +2132,14 @@
   "quizGateLockedTitle": "Akses Pretest Terkunci",
   "@quizGateLockedTitle": { "description": "Judul layar gate akses pretest terkunci" },
 
-  "quizGateLockedDesc": "Sesuai ketentuan alur pembelajaran Farlean LMS, Anda harus membuka dan membaca materi pembelajaran pertemuan ini terlebih dahulu sebelum diperkenankan mengerjakan pretest.\n\nJika sebelumnya Anda sudah pernah membuka materi, ketuk tombol di bawah untuk membuka kembali materi agar progres kehadiran tersinkronisasi secara resmi ke server.",
+  "quizGateLockedDesc": "Sesuai ketentuan alur pembelajaran Farlean LMS, Anda harus membuka dan membaca materi pembelajaran pertemuan ini terlebih dahulu sebelum diperkenankan mengerjakan pretest.\n\nJika sebelumnya Anda sudah pernah membuka materi, ketuk tombol di bawah untuk membuka kembali materi agar log progres belajar Anda tersinkronisasi secara resmi ke server.",
   "@quizGateLockedDesc": { "description": "Instruksi edukatif gerbang pretest saat materi belum dibuka" },
+
+  "quizPosttestGateLockedTitle": "Akses Post Test Terkunci",
+  "@quizPosttestGateLockedTitle": { "description": "Judul layar gate akses post test terkunci" },
+
+  "quizPosttestGateLockedDesc": "Sesuai ketentuan alur pembelajaran Farlean LMS, Anda harus membuka dan membaca materi pembelajaran pertemuan ini terlebih dahulu sebelum diperkenankan mengerjakan post test.\n\nJika sebelumnya Anda sudah pernah membuka materi, ketuk tombol di bawah untuk membuka kembali materi agar log progres belajar Anda tersinkronisasi secara resmi ke server.",
+  "@quizPosttestGateLockedDesc": { "description": "Instruksi edukatif gerbang post test saat materi belum dibuka" },
 
   "quizGateOpenMaterialBtn": "Buka Materi Pembelajaran",
   "@quizGateOpenMaterialBtn": { "description": "Tombol membuka materi pembelajaran" },

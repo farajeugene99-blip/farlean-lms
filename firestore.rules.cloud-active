@@ -200,10 +200,18 @@ service cloud.firestore {
                     || isClassMemberActive(classId)
                     || isClassTeacher(classId);
         allow create, delete: if false;
-        // Dosen pemilik kelas boleh menetapkan atau menghapus group_id anggota kelas
+        // Dosen pemilik kelas boleh menetapkan group_id atau mengubah status keanggotaan (Approve/Reject)
         allow update: if isClassOwner(classId)
-                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['group_id'])
-                      && (request.resource.data.group_id == null || request.resource.data.group_id is string);
+                      && (
+                        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['group_id'])
+                         && (request.resource.data.group_id == null || request.resource.data.group_id is string))
+                        ||
+                        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at'])
+                         && request.resource.data.status in ['active', 'removed', 'pending'])
+                        ||
+                        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                         && request.resource.data.status in ['active', 'removed', 'pending'])
+                      );
       }
 
       // Subkoleksi Kelompok Mahasiswa (Fitur E)

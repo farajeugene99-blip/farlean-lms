@@ -7,6 +7,7 @@ import '../../core/utils/date_formatter.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/assignment.dart';
 import '../../models/content_status.dart';
+import '../../models/class_member.dart';
 import '../../models/material_content.dart';
 import '../../models/meeting.dart';
 import '../../models/posttest.dart';
@@ -15,6 +16,7 @@ import '../../models/question.dart';
 import '../../models/video_item.dart';
 import '../../repositories/assignment_repository.dart';
 import '../../repositories/attendance_repository.dart';
+import '../../repositories/class_repository.dart';
 import '../../repositories/material_repository.dart';
 import '../../repositories/meeting_repository.dart';
 import '../../repositories/posttest_repository.dart';
@@ -42,6 +44,7 @@ class MeetingDetailScreen extends StatefulWidget {
   final PosttestRepository? posttestRepository;
   final AssignmentRepository? assignmentRepository;
   final AttendanceRepository? attendanceRepository;
+  final ClassRepository? classRepository;
 
   const MeetingDetailScreen({
     super.key,
@@ -54,6 +57,7 @@ class MeetingDetailScreen extends StatefulWidget {
     this.posttestRepository,
     this.assignmentRepository,
     this.attendanceRepository,
+    this.classRepository,
   });
 
   @override
@@ -68,6 +72,7 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
   late final PosttestRepository _posttestRepository;
   late final AssignmentRepository _assignmentRepository;
   late final AttendanceRepository _attendanceRepository;
+  late final ClassRepository _classRepository;
 
   Meeting? _meeting;
   Assignment? _linkedAssignment;
@@ -75,6 +80,7 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   bool _isSyncingSchedule = false;
+  bool _isPendingMember = false;
 
   @override
   void initState() {
@@ -86,6 +92,7 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
     _posttestRepository = widget.posttestRepository ?? PosttestRepository();
     _assignmentRepository = widget.assignmentRepository ?? AssignmentRepository();
     _attendanceRepository = widget.attendanceRepository ?? AttendanceRepository();
+    _classRepository = widget.classRepository ?? ClassRepository();
 
     _meeting = widget.initialMeeting;
     if (_meeting == null) {
@@ -94,6 +101,26 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
       _isLoading = false;
       _loadLinkedAssignmentOnly();
       _loadLinkedMaterialOnly();
+      _checkPendingMembership(_meeting!.classId);
+    }
+  }
+
+  Future<void> _checkPendingMembership(String classId) async {
+    final authProvider = context.read<AuthProvider>();
+    final isStaff = RoleGuard.isStaff(authProvider.appUser);
+    final uid = authProvider.firebaseUser?.uid ?? '';
+    if (!isStaff && uid.isNotEmpty && classId.isNotEmpty) {
+      try {
+        final membership = await _classRepository.getMyMembership(classId, uid);
+        if (membership != null && membership.status == MemberStatus.pending) {
+          if (mounted) {
+            setState(() {
+              _isPendingMember = true;
+              _isLoading = false;
+            });
+          }
+        }
+      } catch (_) {}
     }
   }
 
@@ -142,6 +169,27 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
       Assignment? linkedAssign;
       MaterialContent? linkedMat;
       if (doc != null) {
+        if (!mounted) return;
+        final authProvider = context.read<AuthProvider>();
+        final isStaff = RoleGuard.isStaff(authProvider.appUser);
+        final uid = authProvider.firebaseUser?.uid ?? '';
+
+        if (!isStaff && uid.isNotEmpty) {
+          try {
+            final membership = await _classRepository.getMyMembership(doc.classId, uid);
+            if (membership != null && membership.status == MemberStatus.pending) {
+              if (mounted) {
+                setState(() {
+                  _meeting = doc;
+                  _isPendingMember = true;
+                  _isLoading = false;
+                });
+              }
+              return;
+            }
+          } catch (_) {}
+        }
+
         if (doc.assignmentId != null && doc.assignmentId!.isNotEmpty) {
           try {
             linkedAssign = await _assignmentRepository.getAssignment(doc.classId, doc.assignmentId!);
@@ -760,6 +808,48 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
       );
     }
 
+    if (_isPendingMember) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.meetingDetailTitle)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.warning.withAlpha(25),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.hourglass_top_rounded, size: 48, color: AppTheme.warning),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  l10n.classPendingTitle,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.classPendingBody,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.textSecondaryColor),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: Text(l10n.classPendingBackBtn),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     if (_errorMessage != null || _meeting == null) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.meetingDetailTitle)),
@@ -773,6 +863,10 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
     final meeting = _meeting!;
     final authProvider = context.watch<AuthProvider>();
     final isStaff = RoleGuard.isStaff(authProvider.appUser);
+    final hasAvailableMaterial = meeting.materiId != null &&
+        meeting.materiId!.isNotEmpty &&
+        _linkedMaterial != null &&
+        _linkedMaterial!.status == ContentStatus.published;
 
     return Scaffold(
       appBar: AppBar(
@@ -1059,7 +1153,7 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
             isAvailable: meeting.pretestId != null || isStaff,
             actionLabel: meeting.pretestId != null ? l10n.meetingModulePretestActionStart : l10n.meetingModulePretestActionCreate,
             secondaryActionLabel: (isStaff && meeting.pretestId != null) ? l10n.meetingModulePretestManageQuestions : null,
-            badgeNotice: meeting.pretestId != null ? l10n.meetingModulePretestBadgeNotice : null,
+            badgeNotice: null,
             onTap: () async {
               if (_isScheduledLockedForStudent) {
                 _showScheduledLockNotice();
@@ -1114,6 +1208,9 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
             isAvailable: meeting.posttestId != null || isStaff,
             actionLabel: meeting.posttestId != null ? l10n.meetingModulePosttestActionStart : l10n.meetingModulePosttestActionCreate,
             secondaryActionLabel: (isStaff && meeting.posttestId != null) ? l10n.meetingModulePretestManageQuestions : null,
+            badgeNotice: (meeting.posttestId != null && hasAvailableMaterial && !isStaff)
+                ? l10n.meetingModulePretestBadgeNotice
+                : null,
             onTap: () async {
               if (_isScheduledLockedForStudent) {
                 _showScheduledLockNotice();

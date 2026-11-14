@@ -90,6 +90,9 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
     _assignmentRepository = widget.assignmentRepository ?? AssignmentRepository();
     _attendanceRepository = widget.attendanceRepository ?? AttendanceRepository();
     _tabController = TabController(length: 4, vsync: this);
+    _tabController.addListener(() {
+      if (mounted) setState(() {});
+    });
     _loadAllData();
   }
 
@@ -176,6 +179,11 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
       List<ClassMember> members = _members;
       try {
         members = await _classRepository.getClassMembers(widget.classId);
+        members.sort((a, b) {
+          if (a.status == MemberStatus.pending && b.status != MemberStatus.pending) return -1;
+          if (a.status != MemberStatus.pending && b.status == MemberStatus.pending) return 1;
+          return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+        });
       } catch (e) {
         debugPrint('Catatan getClassMembers di ClassDetail: $e');
       }
@@ -489,7 +497,7 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
           const SizedBox(width: 8),
         ],
       ),
-      floatingActionButton: isOwner && classroom.isActive
+      floatingActionButton: (isOwner && classroom.isActive && _tabController.index == 0)
           ? FloatingActionButton.extended(
               onPressed: _showCreateMeetingDialog,
               icon: const Icon(Icons.add_rounded),
@@ -1784,13 +1792,13 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
         Expanded(
           child: _memberSubTab == 1
               ? _buildGroupsTab(isOwner, isStaff)
-              : _buildMembersList(isStaff),
+              : _buildMembersList(isOwner, isStaff),
         ),
       ],
     );
   }
 
-  Widget _buildMembersList(bool isStaff) {
+  Widget _buildMembersList(bool isOwner, bool isStaff) {
     final l10n = AppLocalizations.of(context);
     if (_members.isEmpty) {
       return Center(
@@ -1810,7 +1818,12 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
       final matchName = member.displayName.toLowerCase().contains(query);
       final matchNim = member.nim != null && member.nim!.toLowerCase().contains(query);
       return matchName || matchNim;
-    }).toList();
+    }).toList()
+      ..sort((a, b) {
+        if (a.status == MemberStatus.pending && b.status != MemberStatus.pending) return -1;
+        if (a.status != MemberStatus.pending && b.status == MemberStatus.pending) return 1;
+        return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+      });
 
     return Column(
       children: [
@@ -1862,7 +1875,7 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
               : ListView.separated(
                   // ignore: deprecated_member_use
                   cacheExtent: 500,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                   itemCount: filteredMembers.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, index) {
@@ -1910,13 +1923,97 @@ class _ClassDetailScreenState extends State<ClassDetailScreen>
                               ],
                             )
                           : null,
-                      trailing: isStaff ? _buildMemberStatusBadge(member.status) : null,
+                      trailing: isStaff
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _buildMemberStatusBadge(member.status),
+                                if (isOwner && member.status == MemberStatus.pending) ...[
+                                  const SizedBox(width: 4),
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                    icon: const Icon(Icons.check_circle_rounded, color: AppTheme.success, size: 24),
+                                    tooltip: l10n.classMemberApprove,
+                                    onPressed: () => _handleUpdateMemberStatus(member, MemberStatus.active),
+                                  ),
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                    icon: const Icon(Icons.cancel_rounded, color: AppTheme.error, size: 24),
+                                    tooltip: l10n.classMemberReject,
+                                    onPressed: () => _handleUpdateMemberStatus(member, MemberStatus.removed),
+                                  ),
+                                ],
+                              ],
+                            )
+                          : null,
                     );
                   },
                 ),
         ),
       ],
     );
+  }
+
+  Future<void> _handleUpdateMemberStatus(ClassMember member, MemberStatus newStatus) async {
+    final l10n = AppLocalizations.of(context);
+    final isApprove = newStatus == MemberStatus.active;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isApprove ? l10n.classMemberApproveConfirmTitle : l10n.classMemberRejectConfirmTitle),
+        content: Text(
+          isApprove
+              ? l10n.classMemberApproveConfirmDesc(member.displayName)
+              : l10n.classMemberRejectConfirmDesc(member.displayName),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.btnCancel),
+          ),
+          ElevatedButton(
+            style: isApprove
+                ? ElevatedButton.styleFrom(backgroundColor: AppTheme.success, foregroundColor: Colors.white)
+                : ElevatedButton.styleFrom(backgroundColor: AppTheme.error, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(isApprove ? l10n.classMemberApprove : l10n.classMemberReject),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    try {
+      await _classRepository.updateMemberStatus(
+        classId: widget.classId,
+        memberUid: member.uid,
+        status: newStatus,
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isApprove ? l10n.classMemberApproveSuccess : l10n.classMemberRejectSuccess),
+            backgroundColor: isApprove ? AppTheme.success : AppTheme.error,
+          ),
+        );
+        _loadAllData(isSoftRefresh: true);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memperbarui status anggota: $e'),
+            backgroundColor: AppTheme.error,
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildModuleIcon(IconData icon, bool active) {

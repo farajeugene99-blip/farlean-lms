@@ -92,7 +92,25 @@ class ClassRepository {
           if (ownedIds.contains(classId)) continue;
 
           final enrolledData = enrolledDoc.data();
-          final memberStatus = (enrolledData['status'] as String? ?? 'active').toLowerCase();
+          // Verifikasi status dari members/{uid} sebagai Single Source of Truth,
+          // sama seperti yang dilakukan backend my-classes handler.
+          String memberStatus;
+          try {
+            final memberDoc = await firestore
+                .collection('classes')
+                .doc(classId)
+                .collection('members')
+                .doc(uid)
+                .get();
+            if (!memberDoc.exists) continue;
+            memberStatus = ((memberDoc.data()?['status'] as String?) ??
+                    enrolledData['status'] as String? ??
+                    'active')
+                .toLowerCase();
+          } catch (_) {
+            memberStatus =
+                (enrolledData['status'] as String? ?? 'active').toLowerCase();
+          }
           if (memberStatus == 'removed') continue;
 
           // Isolasi pembacaan dokumen classes/{classId} per item dengan try-catch
@@ -403,5 +421,48 @@ class ClassRepository {
       debugPrint('Catatan baca nilai siswa: $e');
     }
     return scores;
+  }
+
+  /// Memperbarui status keanggotaan siswa (khusus Dosen/Owner kelas & Admin)
+  /// Mendukung approval ('active') atau rejection/removal ('removed')
+  Future<void> updateMemberStatus({
+    required String classId,
+    required String memberUid,
+    required MemberStatus status,
+  }) async {
+    final firestore = _firestore;
+    if (firestore == null) {
+      throw StateError('Firestore belum diinisialisasi.');
+    }
+
+    try {
+      final memberRef = firestore
+          .collection('classes')
+          .doc(classId)
+          .collection('members')
+          .doc(memberUid);
+
+      await memberRef.update({
+        'status': status.value,
+        'updated_at': FieldValue.serverTimestamp(),
+      });
+
+      // Sinkronisasi juga ke enrolled_classes jika diizinkan (best-effort)
+      try {
+        final enrolledRef = firestore
+            .collection('users')
+            .doc(memberUid)
+            .collection('enrolled_classes')
+            .doc(classId);
+        await enrolledRef.update({
+          'status': status.value,
+        });
+      } catch (_) {
+        // Enrolled classes dilindungi rules, backend my-classes akan self-heal
+      }
+    } catch (e) {
+      debugPrint('Catatan updateMemberStatus: $e');
+      rethrow;
+    }
   }
 }

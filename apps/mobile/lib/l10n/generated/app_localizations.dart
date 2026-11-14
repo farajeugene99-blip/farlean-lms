@@ -2558,6 +2558,54 @@ abstract class AppLocalizations {
   /// **'Tipe: {type} • Status: {status}'**
   String classMemberTypeStatus(String type, String status);
 
+  /// Tombol setujui anggota kelas yang berstatus pending
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui'**
+  String get classMemberApprove;
+
+  /// Tombol tolak anggota kelas yang berstatus pending
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak'**
+  String get classMemberReject;
+
+  /// Judul dialog konfirmasi setujui anggota kelas
+  ///
+  /// In id, this message translates to:
+  /// **'Setujui Anggota'**
+  String get classMemberApproveConfirmTitle;
+
+  /// Deskripsi dialog konfirmasi setujui anggota kelas
+  ///
+  /// In id, this message translates to:
+  /// **'Apakah Anda yakin ingin menyetujui {name} sebagai anggota aktif kelas?'**
+  String classMemberApproveConfirmDesc(String name);
+
+  /// Judul dialog konfirmasi tolak anggota kelas
+  ///
+  /// In id, this message translates to:
+  /// **'Tolak Anggota'**
+  String get classMemberRejectConfirmTitle;
+
+  /// Deskripsi dialog konfirmasi tolak anggota kelas
+  ///
+  /// In id, this message translates to:
+  /// **'Apakah Anda yakin ingin menolak permohonan {name} untuk bergabung ke kelas?'**
+  String classMemberRejectConfirmDesc(String name);
+
+  /// Pesan sukses menyetujui anggota kelas
+  ///
+  /// In id, this message translates to:
+  /// **'Berhasil menyetujui anggota kelas.'**
+  String get classMemberApproveSuccess;
+
+  /// Pesan sukses menolak anggota kelas
+  ///
+  /// In id, this message translates to:
+  /// **'Berhasil menolak pendaftaran anggota kelas.'**
+  String get classMemberRejectSuccess;
+
   /// Judul dialog hasil berhasil bergabung kelas
   ///
   /// In id, this message translates to:
@@ -3431,8 +3479,20 @@ abstract class AppLocalizations {
   /// Instruksi edukatif gerbang pretest saat materi belum dibuka
   ///
   /// In id, this message translates to:
-  /// **'Sesuai ketentuan alur pembelajaran Farlean LMS, Anda harus membuka dan membaca materi pembelajaran pertemuan ini terlebih dahulu sebelum diperkenankan mengerjakan pretest.\n\nJika sebelumnya Anda sudah pernah membuka materi, ketuk tombol di bawah untuk membuka kembali materi agar progres kehadiran tersinkronisasi secara resmi ke server.'**
+  /// **'Sesuai ketentuan alur pembelajaran Farlean LMS, Anda harus membuka dan membaca materi pembelajaran pertemuan ini terlebih dahulu sebelum diperkenankan mengerjakan pretest.\n\nJika sebelumnya Anda sudah pernah membuka materi, ketuk tombol di bawah untuk membuka kembali materi agar log progres belajar Anda tersinkronisasi secara resmi ke server.'**
   String get quizGateLockedDesc;
+
+  /// Judul layar gate akses post test terkunci
+  ///
+  /// In id, this message translates to:
+  /// **'Akses Post Test Terkunci'**
+  String get quizPosttestGateLockedTitle;
+
+  /// Instruksi edukatif gerbang post test saat materi belum dibuka
+  ///
+  /// In id, this message translates to:
+  /// **'Sesuai ketentuan alur pembelajaran Farlean LMS, Anda harus membuka dan membaca materi pembelajaran pertemuan ini terlebih dahulu sebelum diperkenankan mengerjakan post test.\n\nJika sebelumnya Anda sudah pernah membuka materi, ketuk tombol di bawah untuk membuka kembali materi agar log progres belajar Anda tersinkronisasi secara resmi ke server.'**
+  String get quizPosttestGateLockedDesc;
 
   /// Tombol membuka materi pembelajaran
   ///

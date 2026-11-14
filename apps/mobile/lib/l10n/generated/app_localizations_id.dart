@@ -1485,6 +1485,35 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get classMemberApprove => 'Setujui';
+
+  @override
+  String get classMemberReject => 'Tolak';
+
+  @override
+  String get classMemberApproveConfirmTitle => 'Setujui Anggota';
+
+  @override
+  String classMemberApproveConfirmDesc(String name) {
+    return 'Apakah Anda yakin ingin menyetujui $name sebagai anggota aktif kelas?';
+  }
+
+  @override
+  String get classMemberRejectConfirmTitle => 'Tolak Anggota';
+
+  @override
+  String classMemberRejectConfirmDesc(String name) {
+    return 'Apakah Anda yakin ingin menolak permohonan $name untuk bergabung ke kelas?';
+  }
+
+  @override
+  String get classMemberApproveSuccess => 'Berhasil menyetujui anggota kelas.';
+
+  @override
+  String get classMemberRejectSuccess =>
+      'Berhasil menolak pendaftaran anggota kelas.';
+
+  @override
   String get joinClassSuccessTitle => 'Berhasil Bergabung';
 
   @override
@@ -1997,7 +2026,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get quizGateLockedDesc =>
-      'Sesuai ketentuan alur pembelajaran Farlean LMS, Anda harus membuka dan membaca materi pembelajaran pertemuan ini terlebih dahulu sebelum diperkenankan mengerjakan pretest.\n\nJika sebelumnya Anda sudah pernah membuka materi, ketuk tombol di bawah untuk membuka kembali materi agar progres kehadiran tersinkronisasi secara resmi ke server.';
+      'Sesuai ketentuan alur pembelajaran Farlean LMS, Anda harus membuka dan membaca materi pembelajaran pertemuan ini terlebih dahulu sebelum diperkenankan mengerjakan pretest.\n\nJika sebelumnya Anda sudah pernah membuka materi, ketuk tombol di bawah untuk membuka kembali materi agar log progres belajar Anda tersinkronisasi secara resmi ke server.';
+
+  @override
+  String get quizPosttestGateLockedTitle => 'Akses Post Test Terkunci';
+
+  @override
+  String get quizPosttestGateLockedDesc =>
+      'Sesuai ketentuan alur pembelajaran Farlean LMS, Anda harus membuka dan membaca materi pembelajaran pertemuan ini terlebih dahulu sebelum diperkenankan mengerjakan post test.\n\nJika sebelumnya Anda sudah pernah membuka materi, ketuk tombol di bawah untuk membuka kembali materi agar log progres belajar Anda tersinkronisasi secara resmi ke server.';
 
   @override
   String get quizGateOpenMaterialBtn => 'Buka Materi Pembelajaran';

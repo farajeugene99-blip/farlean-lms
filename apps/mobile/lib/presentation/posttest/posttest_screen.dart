@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../../core/auth/role_guard.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/content_status.dart';
@@ -8,6 +10,8 @@ import '../../models/posttest.dart';
 import '../../models/question.dart';
 import '../../models/test_attempt.dart';
 import '../../repositories/attempt_repository.dart';
+import '../../repositories/material_repository.dart';
+import '../../repositories/meeting_repository.dart';
 import '../../repositories/posttest_repository.dart';
 import '../../services/auth_provider.dart';
 import '../../services/grade_service.dart';
@@ -20,6 +24,8 @@ class PosttestScreen extends StatefulWidget {
   final String meetingId;
   final PosttestRepository? posttestRepository;
   final AttemptRepository? attemptRepository;
+  final MaterialRepository? materialRepository;
+  final MeetingRepository? meetingRepository;
   final DateTime Function()? nowProvider;
 
   const PosttestScreen({
@@ -29,6 +35,8 @@ class PosttestScreen extends StatefulWidget {
     this.meetingId = '',
     this.posttestRepository,
     this.attemptRepository,
+    this.materialRepository,
+    this.meetingRepository,
     this.nowProvider,
   });
 
@@ -39,6 +47,8 @@ class PosttestScreen extends StatefulWidget {
 class _PosttestScreenState extends State<PosttestScreen> {
   late final PosttestRepository _posttestRepository;
   late final AttemptRepository _attemptRepository;
+  late final MaterialRepository _materialRepository;
+  late final MeetingRepository _meetingRepository;
 
   Posttest? _posttest;
   List<Question> _questions = [];
@@ -47,6 +57,7 @@ class _PosttestScreenState extends State<PosttestScreen> {
 
   bool _isLoading = true;
   bool _isSubmitting = false;
+  bool _hasOpenedMateri = true;
   String? _errorMessage;
   String? _errorKey;
   String? _errorParam1;
@@ -97,6 +108,8 @@ class _PosttestScreenState extends State<PosttestScreen> {
     super.initState();
     _posttestRepository = widget.posttestRepository ?? PosttestRepository();
     _attemptRepository = widget.attemptRepository ?? AttemptRepository();
+    _materialRepository = widget.materialRepository ?? MaterialRepository();
+    _meetingRepository = widget.meetingRepository ?? MeetingRepository();
     _loadPosttestSession();
   }
 
@@ -143,6 +156,41 @@ class _PosttestScreenState extends State<PosttestScreen> {
         _setError('invalid_class');
         return;
       }
+
+      final effectiveMeetingId = widget.meetingId.isNotEmpty ? widget.meetingId : posttest.meetingId;
+      final isStaff = RoleGuard.isStaff(authProvider.appUser);
+
+      // Gate Prasyarat Posttest:
+      // Evaluasi setelah materi; jika Learning Material diunggah dan published,
+      // wajib pernah dibuka terlebih dahulu.
+      // Jika dosen belum mengunggah materi (material == null / Not Available), syarat dibypass.
+      if (!isStaff && effectiveClassId.isNotEmpty && effectiveMeetingId.isNotEmpty) {
+        try {
+          final meeting = await _meetingRepository.getMeeting(effectiveMeetingId);
+          if (meeting != null && meeting.materiId != null && meeting.materiId!.isNotEmpty) {
+            final material = await _materialRepository.getMaterial(meeting.materiId!);
+            if (material != null && material.status == ContentStatus.published) {
+              final opened = await _materialRepository.hasOpenedMateri(
+                classId: effectiveClassId,
+                meetingId: effectiveMeetingId,
+                uid: uid,
+              );
+              if (!opened) {
+                if (mounted) {
+                  setState(() {
+                    _hasOpenedMateri = false;
+                    _isLoading = false;
+                  });
+                }
+                return;
+              }
+            }
+          }
+        } catch (e) {
+          debugPrint('Catatan periksa prasyarat materi di posttest: $e');
+        }
+      }
+      _hasOpenedMateri = true;
 
       final rawQuestions = await _posttestRepository.getQuestions(widget.posttestId);
       if (rawQuestions.isEmpty) {
@@ -523,6 +571,10 @@ class _PosttestScreenState extends State<PosttestScreen> {
       );
     }
 
+    if (!_hasOpenedMateri) {
+      return _buildMateriGateScreen();
+    }
+
     if (_errorMessage != null || _errorKey != null || _posttest == null) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.meetingModulePosttest)),
@@ -696,6 +748,77 @@ class _PosttestScreenState extends State<PosttestScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildMateriGateScreen() {
+    final l10n = AppLocalizations.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.quizPosttestGateLockedTitle),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppTheme.warning.withAlpha(25),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.lock_clock_rounded, size: 56, color: AppTheme.warning),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                l10n.quizGateMateriNotOpened,
+                style: Theme.of(context).textTheme.headlineMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.quizPosttestGateLockedDesc,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: context.textSecondaryColor, height: 1.4),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: () async {
+                  final effectiveMeetingId = widget.meetingId.isNotEmpty
+                      ? widget.meetingId
+                      : (_posttest?.meetingId ?? '');
+                  final effectiveClassId = widget.classId.isNotEmpty
+                      ? widget.classId
+                      : (_posttest?.classId ?? '');
+
+                  if (effectiveMeetingId.isNotEmpty) {
+                    try {
+                      final meeting = await _meetingRepository.getMeeting(effectiveMeetingId);
+                      if (meeting != null && meeting.materiId != null && meeting.materiId!.isNotEmpty) {
+                        if (!mounted) return;
+                        await context.push(
+                          '/materials/${meeting.materiId}?classId=$effectiveClassId&meetingId=$effectiveMeetingId',
+                        );
+                        if (mounted) {
+                          _loadPosttestSession();
+                        }
+                        return;
+                      }
+                    } catch (_) {}
+                  }
+                  if (!mounted) return;
+                  Navigator.pop(context);
+                },
+                icon: const Icon(Icons.menu_book_rounded, size: 20),
+                label: Text(l10n.quizGateOpenMaterialBtn),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

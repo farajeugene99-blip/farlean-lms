@@ -1485,6 +1485,34 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get classMemberApprove => 'Approve';
+
+  @override
+  String get classMemberReject => 'Reject';
+
+  @override
+  String get classMemberApproveConfirmTitle => 'Approve Member';
+
+  @override
+  String classMemberApproveConfirmDesc(String name) {
+    return 'Are you sure you want to approve $name as an active member of this class?';
+  }
+
+  @override
+  String get classMemberRejectConfirmTitle => 'Reject Member';
+
+  @override
+  String classMemberRejectConfirmDesc(String name) {
+    return 'Are you sure you want to reject $name\'s request to join this class?';
+  }
+
+  @override
+  String get classMemberApproveSuccess => 'Successfully approved class member.';
+
+  @override
+  String get classMemberRejectSuccess => 'Successfully rejected class member.';
+
+  @override
   String get joinClassSuccessTitle => 'Joined Successfully';
 
   @override
@@ -2000,7 +2028,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quizGateLockedDesc =>
-      'Per Farlean LMS learning guidelines, you must open and read this meeting\'s learning material first before being permitted to take the pretest.\n\nIf you have previously opened the material, tap the button below to reopen it so that your attendance progress is officially synced to the server.';
+      'Per Farlean LMS learning guidelines, you must open and read this meeting\'s learning material first before being permitted to take the pretest.\n\nIf you have previously opened the material, tap the button below to reopen it so that your learning progress log is officially synced to the server.';
+
+  @override
+  String get quizPosttestGateLockedTitle => 'Post Test Access Locked';
+
+  @override
+  String get quizPosttestGateLockedDesc =>
+      'Per Farlean LMS learning guidelines, you must open and read this meeting\'s learning material first before being permitted to take the post test.\n\nIf you have previously opened the material, tap the button below to reopen it so that your learning progress log is officially synced to the server.';
 
   @override
   String get quizGateOpenMaterialBtn => 'Open Learning Material';

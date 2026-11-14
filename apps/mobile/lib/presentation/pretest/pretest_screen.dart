@@ -44,6 +44,7 @@ class PretestScreen extends StatefulWidget {
 class _PretestScreenState extends State<PretestScreen> {
   late final PretestRepository _pretestRepository;
   late final AttemptRepository _attemptRepository;
+  // ignore: unused_field
   late final MaterialRepository _materialRepository;
 
   Pretest? _pretest;
@@ -53,7 +54,7 @@ class _PretestScreenState extends State<PretestScreen> {
 
   bool _isLoading = true;
   bool _isSubmitting = false;
-  bool _hasOpenedMateri = false;
+  bool _hasOpenedMateri = true;
   String? _errorMessage;
   String? _errorKey;
   String? _errorParam;
@@ -151,17 +152,8 @@ class _PretestScreenState extends State<PretestScreen> {
         return;
       }
 
-      // 2. Cek Gate: Materi harus pernah dibuka
-      _hasOpenedMateri = await _materialRepository.hasOpenedMateri(
-        classId: effectiveClassId,
-        meetingId: effectiveMeetingId,
-        uid: uid,
-      );
-
-      if (!_hasOpenedMateri) {
-        setState(() => _isLoading = false);
-        return;
-      }
+      // 2. Pretest adalah evaluasi awal sebelum materi (tidak mengunci akses ke materi)
+      // Mahasiswa dapat langsung mengerjakan pretest tanpa syarat pernah membuka materi.
 
       // 3. Ambil daftar soal
       final questionsList = await _pretestRepository.getQuestions(widget.pretestId);

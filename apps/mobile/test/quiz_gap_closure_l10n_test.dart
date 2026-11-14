@@ -4,14 +4,16 @@ import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/l10n/generated/app_localizations.dart';
 import 'package:mobile/models/app_user.dart';
 import 'package:mobile/models/content_status.dart';
+import 'package:mobile/models/material_content.dart';
+import 'package:mobile/models/meeting.dart';
 import 'package:mobile/models/posttest.dart';
 import 'package:mobile/models/pretest.dart';
 import 'package:mobile/models/question.dart';
 import 'package:mobile/models/test_attempt.dart';
 import 'package:mobile/presentation/posttest/posttest_screen.dart';
-import 'package:mobile/presentation/pretest/pretest_screen.dart';
 import 'package:mobile/repositories/attempt_repository.dart';
 import 'package:mobile/repositories/material_repository.dart';
+import 'package:mobile/repositories/meeting_repository.dart';
 import 'package:mobile/repositories/posttest_repository.dart';
 import 'package:mobile/repositories/pretest_repository.dart';
 import 'package:mobile/services/auth_provider.dart';
@@ -71,8 +73,9 @@ class MockAttemptRepo extends AttemptRepository {
 
 class MockMaterialRepo extends MaterialRepository {
   final bool opened;
+  final MaterialContent? material;
 
-  MockMaterialRepo({required this.opened});
+  MockMaterialRepo({required this.opened, this.material});
 
   @override
   Future<bool> hasOpenedMateri({
@@ -80,12 +83,23 @@ class MockMaterialRepo extends MaterialRepository {
     required String meetingId,
     required String uid,
   }) async => opened;
+
+  @override
+  Future<MaterialContent?> getMaterial(String materiId) async => material;
+}
+
+class MockMeetingRepo extends MeetingRepository {
+  final Meeting meeting;
+
+  MockMeetingRepo({required this.meeting});
+
+  @override
+  Future<Meeting?> getMeeting(String meetingId) async => meeting;
 }
 
 void main() {
   group('Quiz Gap Closure Localization Tests (Pretest & Posttest)', () {
     late AuthProvider authProvider;
-    late Pretest samplePretest;
     late Posttest samplePosttest;
     late List<Question> sampleQuestions;
     late TestAttempt sampleAttempt;
@@ -103,16 +117,6 @@ void main() {
         ),
       );
       authProvider = AuthProvider(authService: mockAuth);
-
-      samplePretest = const Pretest(
-        id: 'pre_01',
-        classId: 'cls_01',
-        meetingId: 'meet_01',
-        title: 'Pretest Fisika Dasar',
-        duration: 15,
-        maxAttempts: 2,
-        status: ContentStatus.published,
-      );
 
       samplePosttest = Posttest(
         id: 'post_01',
@@ -146,7 +150,24 @@ void main() {
       );
     });
 
-    testWidgets('1. Pretest Gate Screen renders Indonesian UI chrome', (tester) async {
+    testWidgets('1. Posttest Gate Screen renders Indonesian UI chrome', (tester) async {
+      const sampleMat = MaterialContent(
+        id: 'mat_01',
+        meetingId: 'meet_01',
+        classId: 'cls_01',
+        title: 'Materi Fisika',
+        content: [],
+        status: ContentStatus.published,
+        updatedBy: 'tester',
+      );
+      const sampleMeet = Meeting(
+        id: 'meet_01',
+        classId: 'cls_01',
+        number: 1,
+        title: 'Pertemuan 1',
+        materiId: 'mat_01',
+        posttestId: 'post_01',
+      );
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.lightTheme,
@@ -155,12 +176,13 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: ChangeNotifierProvider<AuthProvider>.value(
             value: authProvider,
-            child: PretestScreen(
-              pretestId: 'pre_01',
+            child: PosttestScreen(
+              posttestId: 'post_01',
               classId: 'cls_01',
               meetingId: 'meet_01',
-              pretestRepository: MockPretestRepo(pretest: samplePretest, questions: sampleQuestions),
-              materialRepository: MockMaterialRepo(opened: false),
+              posttestRepository: MockPosttestRepo(posttest: samplePosttest, questions: sampleQuestions),
+              materialRepository: MockMaterialRepo(opened: false, material: sampleMat),
+              meetingRepository: MockMeetingRepo(meeting: sampleMeet),
               attemptRepository: MockAttemptRepo(attempt: sampleAttempt),
             ),
           ),
@@ -170,10 +192,27 @@ void main() {
 
       expect(find.text('Materi Belum Dibuka'), findsOneWidget);
       expect(find.text('Buka Materi Pembelajaran'), findsOneWidget);
-      expect(find.text('Akses Pretest Terkunci'), findsOneWidget);
+      expect(find.text('Akses Post Test Terkunci'), findsOneWidget);
     });
 
-    testWidgets('2. Pretest Gate Screen renders English UI chrome', (tester) async {
+    testWidgets('2. Posttest Gate Screen renders English UI chrome', (tester) async {
+      const sampleMat = MaterialContent(
+        id: 'mat_01',
+        meetingId: 'meet_01',
+        classId: 'cls_01',
+        title: 'Materi Fisika',
+        content: [],
+        status: ContentStatus.published,
+        updatedBy: 'tester',
+      );
+      const sampleMeet = Meeting(
+        id: 'meet_01',
+        classId: 'cls_01',
+        number: 1,
+        title: 'Pertemuan 1',
+        materiId: 'mat_01',
+        posttestId: 'post_01',
+      );
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.lightTheme,
@@ -182,12 +221,13 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: ChangeNotifierProvider<AuthProvider>.value(
             value: authProvider,
-            child: PretestScreen(
-              pretestId: 'pre_01',
+            child: PosttestScreen(
+              posttestId: 'post_01',
               classId: 'cls_01',
               meetingId: 'meet_01',
-              pretestRepository: MockPretestRepo(pretest: samplePretest, questions: sampleQuestions),
-              materialRepository: MockMaterialRepo(opened: false),
+              posttestRepository: MockPosttestRepo(posttest: samplePosttest, questions: sampleQuestions),
+              materialRepository: MockMaterialRepo(opened: false, material: sampleMat),
+              meetingRepository: MockMeetingRepo(meeting: sampleMeet),
               attemptRepository: MockAttemptRepo(attempt: sampleAttempt),
             ),
           ),
@@ -197,7 +237,7 @@ void main() {
 
       expect(find.text('Learning Material Not Opened'), findsOneWidget);
       expect(find.text('Open Learning Material'), findsOneWidget);
-      expect(find.text('Pretest Access Locked'), findsOneWidget);
+      expect(find.text('Post Test Access Locked'), findsOneWidget);
     });
 
     testWidgets('3. Posttest Screen renders Indonesian UI chrome', (tester) async {
