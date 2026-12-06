@@ -5,7 +5,7 @@ import * as path from 'path';
 import { db, verifyAuth, FieldValue } from '../lib/firebaseAdmin';
 import { applyCors } from '../lib/cors';
 
-export const PRIMARY_MODEL = (process.env.GEMINI_MODEL || 'gemini-3.8-flash').replace(/^models\//, '').trim();
+export const PRIMARY_MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').replace(/^models\//, '').trim();
 export const DEFAULT_MAX_OUTPUT_TOKENS = 700;
 
 export const MAX_HISTORY_MESSAGES = 6;
@@ -14,8 +14,8 @@ const MODEL_UNAVAILABLE_TTL_MS = 15 * 60 * 1000;
 const MODEL_NO_THINKING_TTL_MS = 30 * 60 * 1000;
 const MATERIAL_CACHE_TTL_MS = 5 * 60 * 1000;
 const MANUAL_BOOK_FIRESTORE_CACHE_TTL_MS = 10 * 60 * 1000;
-const TUTOR_MODEL_TIMEOUT_MS = 12000;
-const VIDEO_MODEL_TIMEOUT_MS = 16000;
+const TUTOR_MODEL_TIMEOUT_MS = 20000;
+const VIDEO_MODEL_TIMEOUT_MS = 20000;
 
 interface CachedMaterialEntry {
   title: string;
@@ -57,10 +57,10 @@ export function getFallbackModels(): string[] {
     : [];
   const candidates = [
     ...custom,
-    'gemini-3.8-flash',
-    'gemini-4-hydrogen',
     'gemini-3.5-flash-lite',
     'gemini-2.5-flash-lite',
+    'gemini-4-hydrogen',
+    'gemini-3.8-flash',
   ];
   return Array.from(new Set(candidates.filter(Boolean)));
 }
@@ -446,11 +446,11 @@ export async function generateWithFallback(
       const status = Number(err?.status || err?.code || err?.error?.code || 0);
       const isTimeout = err?.code === 'MODEL_TIMEOUT' || status === 504;
 
-      // Jika model tertentu menolak thinkingConfig, coba sekali lagi tanpa thinkingConfig untuk model ini
+      // Jika model tertentu menolak thinkingConfig (baik pesan eksplisit maupun 400 INVALID_ARGUMENT), coba sekali lagi tanpa thinkingConfig
       if (
         !skipThinkingForModel &&
         promptConfig?.config?.thinkingConfig !== undefined &&
-        (errMsg.includes('thinking') || errMsg.includes('thinkingconfig') || errMsg.includes('unsupported field'))
+        (status === 400 || errMsg.includes('thinking') || errMsg.includes('thinkingconfig') || errMsg.includes('unsupported field') || errMsg.includes('invalid argument'))
       ) {
         if (useModelCache) {
           noThinkingModelCache.set(modelName, Date.now() + MODEL_NO_THINKING_TTL_MS);
@@ -906,9 +906,6 @@ PENTING: Jangan gunakan format LaTeX ($...$ atau \\frac{}{}). Gunakan simbol mat
             systemInstruction,
             maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
             temperature: 0.4,
-            thinkingConfig: {
-              thinkingBudget: 0,
-            },
           },
         },
         { useModelCache: true, timeoutMs: VIDEO_MODEL_TIMEOUT_MS }
@@ -1145,9 +1142,13 @@ Gunakan konteks materi di atas untuk menjawab dan membimbing mahasiswa secara ko
             systemInstruction,
             maxOutputTokens: latencyProfile.maxOutputTokens,
             temperature: latencyProfile.temperature,
-            thinkingConfig: {
-              thinkingBudget: latencyProfile.thinkingBudget,
-            },
+            ...(latencyProfile.thinkingBudget > 0
+              ? {
+                  thinkingConfig: {
+                    thinkingBudget: latencyProfile.thinkingBudget,
+                  },
+                }
+              : {}),
           },
         },
         { useModelCache: true, timeoutMs: TUTOR_MODEL_TIMEOUT_MS }
