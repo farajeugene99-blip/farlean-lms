@@ -5,7 +5,8 @@ import * as path from 'path';
 import { db, verifyAuth, FieldValue } from '../lib/firebaseAdmin';
 import { applyCors } from '../lib/cors';
 
-export const PRIMARY_MODEL = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').replace(/^models\//, '').trim();
+export const PRIMARY_MODEL = (process.env.GEMINI_MODEL || 'gemini-3.8-flash').replace(/^models\//, '').trim();
+export const DEFAULT_MAX_OUTPUT_TOKENS = 700;
 
 export const MAX_HISTORY_MESSAGES = 6;
 export const MAX_HISTORY_ITEM_CHARS = 400;
@@ -56,10 +57,10 @@ export function getFallbackModels(): string[] {
     : [];
   const candidates = [
     ...custom,
-    'gemini-2.5-flash',
-    'gemini-2.0-flash',
+    'gemini-3.8-flash',
+    'gemini-4-hydrogen',
+    'gemini-3.5-flash-lite',
     'gemini-2.5-flash-lite',
-    'gemini-2.0-flash-lite',
   ];
   return Array.from(new Set(candidates.filter(Boolean)));
 }
@@ -160,7 +161,7 @@ export function classifyPromptLatencyProfile(prompt: string, hasMaterialContext 
     return {
       mode: 'fast',
       thinkingBudget: 0,
-      maxOutputTokens: 256,
+      maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
       temperature: 0.4,
       isLmsOrManualBookQuery: isLms,
     };
@@ -173,7 +174,7 @@ export function classifyPromptLatencyProfile(prompt: string, hasMaterialContext 
       return {
         mode: 'fast',
         thinkingBudget: 0,
-        maxOutputTokens: 256,
+        maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
         temperature: 0.4,
         isLmsOrManualBookQuery: false,
       };
@@ -185,7 +186,7 @@ export function classifyPromptLatencyProfile(prompt: string, hasMaterialContext 
     return {
       mode: 'deep',
       thinkingBudget: 0,
-      maxOutputTokens: 800,
+      maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
       temperature: 0.45,
       isLmsOrManualBookQuery: isLms,
     };
@@ -195,7 +196,7 @@ export function classifyPromptLatencyProfile(prompt: string, hasMaterialContext 
   return {
     mode: 'standard',
     thinkingBudget: 0,
-    maxOutputTokens: 700,
+    maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
     temperature: 0.45,
     isLmsOrManualBookQuery: isLms,
   };
@@ -485,6 +486,22 @@ export async function generateWithFallback(
           unavailableModelCache.set(modelName, Date.now() + MODEL_UNAVAILABLE_TTL_MS);
         }
         console.warn(`[AI] Model ${modelName} tidak tersedia (${status || errMsg}), mencoba fallback berikutnya...`);
+        continue;
+      }
+
+      const isQuotaOrOverloaded =
+        status === 429 ||
+        status === 503 ||
+        errMsg.includes('429') ||
+        errMsg.includes('503') ||
+        errMsg.includes('quota') ||
+        errMsg.includes('resource_exhausted') ||
+        errMsg.includes('resource has been exhausted') ||
+        errMsg.includes('overloaded') ||
+        errMsg.includes('unavailable');
+
+      if (isQuotaOrOverloaded) {
+        console.warn(`[AI] Model ${modelName} terkena rate-limit/overloaded (${status || errMsg}), mencoba fallback berikutnya...`);
         continue;
       }
 
@@ -887,10 +904,10 @@ PENTING: Jangan gunakan format LaTeX ($...$ atau \\frac{}{}). Gunakan simbol mat
           contents: prompt,
           config: {
             systemInstruction,
-            maxOutputTokens: 1536,
+            maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
             temperature: 0.4,
             thinkingConfig: {
-              thinkingBudget: 128,
+              thinkingBudget: 0,
             },
           },
         },

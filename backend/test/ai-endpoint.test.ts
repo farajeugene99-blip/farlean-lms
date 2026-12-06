@@ -217,15 +217,43 @@ async function runAiTests() {
     }
   });
 
-  // 11. generateWithFallback - Throw non-404 errors immediately (e.g. 429 Quota Exceeded)
-  await test('11. generateWithFallback langsung melempar error non-404 (misal 429 kuota) tanpa retry ke model lain', async () => {
-    let calls = 0;
-    const mockAi = {
+  // 11. generateWithFallback - Fallback saat 429/503 dan langsung lempar error non-retryable (401/403)
+  await test('11. generateWithFallback otomatis fallback saat 429/503 dan langsung melempar error non-retryable (401)', async () => {
+    const attemptedModels: string[] = [];
+    const mockAiFallback = {
+      models: {
+        generateContent: async (cfg: any) => {
+          attemptedModels.push(cfg.model);
+          if (attemptedModels.length === 1) {
+            const err: any = new Error('Resource has been exhausted (quota exceeded)');
+            err.status = 429;
+            throw err;
+          }
+          if (attemptedModels.length === 2) {
+            const err: any = new Error('Service overloaded');
+            err.status = 503;
+            throw err;
+          }
+          return { text: `Success from fallback ${cfg.model}` };
+        },
+      },
+    };
+
+    const res: any = await generateWithFallback(mockAiFallback, { contents: 'Halo' });
+    if (attemptedModels.length !== 3) {
+      throw new Error(`Harusnya mencoba 3 model (429 -> 503 -> sukses), tapi mencoba ${attemptedModels.length} kali`);
+    }
+    if (!res?.text?.includes('Success from fallback')) {
+      throw new Error(`Output fallback 429/503 tidak valid: ${JSON.stringify(res)}`);
+    }
+
+    let authCalls = 0;
+    const mockAiAuthErr = {
       models: {
         generateContent: async () => {
-          calls++;
-          const err: any = new Error('Resource has been exhausted (quota exceeded)');
-          err.status = 429;
+          authCalls++;
+          const err: any = new Error('API key not valid');
+          err.status = 401;
           throw err;
         },
       },
@@ -233,16 +261,16 @@ async function runAiTests() {
 
     let caughtError: any = null;
     try {
-      await generateWithFallback(mockAi, { contents: 'Halo' });
+      await generateWithFallback(mockAiAuthErr, { contents: 'Halo' });
     } catch (e: any) {
       caughtError = e;
     }
 
-    if (!caughtError || caughtError.status !== 429) {
-      throw new Error(`Harusnya error 429 dilempar, tapi dapat: ${caughtError}`);
+    if (!caughtError || caughtError.status !== 401) {
+      throw new Error(`Harusnya error 401 dilempar, tapi dapat: ${caughtError}`);
     }
-    if (calls !== 1) {
-      throw new Error(`Harusnya hanya 1 kali percobaan untuk error kuota 429, tapi terjadi ${calls} kali`);
+    if (authCalls !== 1) {
+      throw new Error(`Harusnya hanya 1 kali percobaan untuk error 401, tapi terjadi ${authCalls} kali`);
     }
   });
 
