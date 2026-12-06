@@ -15,6 +15,34 @@
       "maxDuration": 30
     }
   },
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Access-Control-Allow-Methods", "value": "GET, POST, PUT, PATCH, DELETE, OPTIONS" },
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Authorization, X-Requested-With" },
+        { "key": "Vary", "value": "Origin" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "has": [
+        { "type": "header", "key": "origin", "value": "https://farlean-lms.web.app" }
+      ],
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "https://farlean-lms.web.app" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "has": [
+        { "type": "header", "key": "origin", "value": "https://farlean-lms.firebaseapp.com" }
+      ],
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "https://farlean-lms.firebaseapp.com" }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/save-question",

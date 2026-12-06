@@ -54,12 +54,9 @@ export function isOriginAllowed(origin: string | undefined): boolean {
   // Kompatibilitas Native Mobile: Request tanpa origin diizinkan
   if (!origin) return true;
 
-  const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
-  if (!isProduction) {
-    // Di lingkungan development, izinkan localhost dan 127.0.0.1 pada sembarang port (Flutter Web dinamis)
-    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
-      return true;
-    }
+  // Izinkan localhost dan 127.0.0.1 pada semua port untuk development lokal (Flutter Web dinamis)
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+    return true;
   }
 
   // Dukungan otomatis untuk deployment preview Vercel project ini
@@ -91,10 +88,10 @@ export function applyCors(req: VercelRequest, res: VercelResponse): boolean {
     if (typeof res.setHeader === 'function') {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
       res.setHeader(
         'Access-Control-Allow-Headers',
-        'Authorization, Content-Type, X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Date, X-Api-Version'
+        'Content-Type, Authorization, X-Requested-With, X-CSRF-Token, Accept, Accept-Version, Content-Length, Content-MD5, Date, X-Api-Version'
       );
       res.setHeader('Access-Control-Max-Age', '86400');
     }
