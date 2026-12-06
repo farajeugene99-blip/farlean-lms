@@ -30,6 +30,7 @@ class DiscussionRepository {
   }) async {
     final firestore = _firestore;
     if (firestore == null) return [];
+    if (_auth != null && _auth.currentUser == null) return [];
 
     try {
       Query<Map<String, dynamic>> query = firestore
@@ -66,6 +67,7 @@ class DiscussionRepository {
   Future<Discussion?> getDiscussion(String discussionId) async {
     final firestore = _firestore;
     if (firestore == null) return null;
+    if (_auth != null && _auth.currentUser == null) return null;
 
     try {
       final doc = await firestore.collection('discussions').doc(discussionId).get();
@@ -276,6 +278,7 @@ class DiscussionRepository {
   }) async {
     final firestore = _firestore;
     if (firestore == null || discussionIds.isEmpty) return {};
+    if (_auth != null && _auth.currentUser == null) return {};
 
     final result = <String, DateTime>{};
     try {

@@ -1,12 +1,12 @@
 {
-    "name": "mobile",
-    "short_name": "mobile",
+    "name": "Farlean LMS",
+    "short_name": "Farlean LMS",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F8FAFC",
+    "theme_color": "#1E3A8A",
+    "description": "Platform pembelajaran terpadu untuk kelas, materi, presensi QR, dan AI Tutor.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/config/app_constants.dart';
@@ -15,6 +16,7 @@ import '../presentation/auth/verify_email_screen.dart';
 import '../presentation/class/class_detail_screen.dart';
 import '../presentation/discussion/discussion_list_screen.dart';
 import '../presentation/discussion/thread_detail_screen.dart';
+import '../presentation/landing/web_landing_screen.dart';
 import '../presentation/main/dashboard_screen.dart';
 import '../presentation/main/join_class_screen.dart';
 import '../presentation/main/main_shell.dart';
@@ -38,13 +40,20 @@ class AppRouter {
   static GoRouter createRouter(AuthProvider authProvider) {
     return GoRouter(
       navigatorKey: _rootNavigatorKey,
-      initialLocation: AppConstants.loginRoute,
+      initialLocation: kIsWeb ? AppConstants.landingRoute : AppConstants.loginRoute,
       refreshListenable: authProvider,
       redirect: (context, state) {
-        final isAuthenticated = authProvider.isAuthenticated;
+        final isAuthenticated =
+            authProvider.isAuthenticated && !authProvider.isSigningOut;
         final isEmailVerified = authProvider.isEmailVerified;
         final isProfileComplete = authProvider.isProfileComplete;
         final currentPath = state.uri.path;
+
+        // Di Flutter Web, rute publik '/' (WebLandingScreen) selalu dapat diakses
+        // tanpa dipaksa redirect ke /login sebelum pengguna menekan tombol Masuk.
+        if (kIsWeb && currentPath == AppConstants.landingRoute) {
+          return null;
+        }
 
         final isAuthRoute = currentPath == AppConstants.loginRoute ||
             currentPath == AppConstants.registerRoute ||
@@ -71,13 +80,19 @@ class AppRouter {
         // 4. Jika sudah login, terverifikasi, dan profil lengkap, cegah akses ulang halaman auth & onboarding
         if (isAuthRoute ||
             currentPath == AppConstants.verifyEmailRoute ||
-            currentPath == AppConstants.completeProfileRoute) {
+            currentPath == AppConstants.completeProfileRoute ||
+            (!kIsWeb && currentPath == AppConstants.landingRoute)) {
           return AppConstants.dashboardRoute;
         }
 
         return null;
       },
       routes: [
+        if (kIsWeb)
+          GoRoute(
+            path: AppConstants.landingRoute,
+            builder: (context, state) => const WebLandingScreen(),
+          ),
         // Auth Routes
         GoRoute(
           path: AppConstants.loginRoute,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -14,6 +15,8 @@ import '../../services/auth_provider.dart';
 import '../../services/video_notes_service.dart';
 import '../common/error_view.dart';
 import '../common/loading_indicator.dart';
+import '../widgets/desktop_subpage_header.dart';
+import '../widgets/responsive_container.dart';
 import 'edit_video_dialog.dart';
 
 class VideoPlayerScreen extends StatefulWidget {
@@ -416,6 +419,60 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     }
     final isStaff = authProvider != null && RoleGuard.isStaff(authProvider.appUser);
     final isKeyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final isDesktop = ResponsiveContainer.isDesktop(context);
+
+    if (isDesktop) {
+      return Scaffold(
+        backgroundColor: context.backgroundColor,
+        body: ResponsiveContainer(
+          maxWidth: 880,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DesktopSubpageHeader(
+                title: video.title,
+                badgeLabel: video.provider.value.toUpperCase(),
+                subtitle: l10n.meetingModuleVideoTitle,
+                padding: const EdgeInsets.fromLTRB(28, 24, 28, 12),
+                actions: [
+                  if (isStaff)
+                    OutlinedButton.icon(
+                      onPressed: _showEditVideoDialog,
+                      icon: const Icon(Icons.edit_note_rounded, size: 17),
+                      label: Text(l10n.videoEditTitle),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: context.textPrimaryColor,
+                        side: BorderSide(color: context.borderColor),
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                ],
+              ),
+              if (!isKeyboardVisible)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: context.borderColor, width: 1),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: _buildStickyVideoSection(video, l10n),
+                  ),
+                ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 28),
+                  child: _buildVideoDetailsAndNotes(video, l10n),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -431,7 +488,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
             margin: const EdgeInsets.only(right: 16),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: context.primaryColor.withAlpha(20),
+              color: context.primaryAccent.withAlpha(20),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
@@ -439,7 +496,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: context.primaryColor,
+                color: context.primaryAccent,
               ),
             ),
           ),
@@ -459,7 +516,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              child: _buildVideoDetailsAndNotes(video, l10n),
+              child: ResponsiveContainer(
+                maxWidth: 880,
+                child: _buildVideoDetailsAndNotes(video, l10n),
+              ),
             ),
           ),
         ],
@@ -468,50 +528,70 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 
   Widget _buildStickyVideoSection(VideoItem video, AppLocalizations l10n) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Player Container with Pinch-to-Zoom
-        AspectRatio(
-          aspectRatio: 16 / 9,
-          child: Container(
-            color: Colors.black,
-            child: _errorKey != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.error_outline_rounded, color: Colors.white70, size: 36),
-                          const SizedBox(height: 8),
-                          Text(
-                            _resolveErrorMessage(l10n),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white, fontSize: 12),
-                          ),
-                        ],
+    final isYoutubeOnWeb = kIsWeb && video.provider == VideoProvider.youtube;
+    final playerContent = video.provider == VideoProvider.youtube
+        ? (_youtubeController != null
+            ? YoutubePlayer(
+                controller: _youtubeController!,
+              )
+            : const Center(child: Icon(Icons.play_circle_outline, size: 64, color: Colors.white54)))
+        : _buildCloudinaryPlayer();
+
+    Widget videoPlayerBox = AspectRatio(
+      aspectRatio: 16 / 9,
+      child: Container(
+        color: Colors.black,
+        child: _errorKey != null
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: Colors.white70, size: 36),
+                      const SizedBox(height: 8),
+                      Text(
+                        _resolveErrorMessage(l10n),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 12),
                       ),
-                    ),
-                  )
+                    ],
+                  ),
+                ),
+              )
+            : (isYoutubeOnWeb
+                ? playerContent
                 : ClipRect(
                     child: InteractiveViewer(
                       transformationController: _transformationController,
                       minScale: 1.0,
                       maxScale: 3.5,
                       clipBehavior: Clip.hardEdge,
-                      child: (video.provider == VideoProvider.youtube
-                          ? (_youtubeController != null
-                              ? YoutubePlayer(
-                                  controller: _youtubeController!,
-                                )
-                              : const Center(child: Icon(Icons.play_circle_outline, size: 64, color: Colors.white54)))
-                          : _buildCloudinaryPlayer()),
+                      child: playerContent,
                     ),
-                  ),
+                  )),
+      ),
+    );
+
+    if (kIsWeb) {
+      videoPlayerBox = Container(
+        color: Colors.black,
+        width: double.infinity,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
+            child: videoPlayerBox,
           ),
         ),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Player Container (Pinch-to-Zoom dipertahankan pada native/non-iframe)
+        videoPlayerBox,
 
         // Native Control Toolbar
         Container(
@@ -561,36 +641,38 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                   ),
                 ],
               ),
-              if (_currentZoom > 1.05) ...[
-                TextButton.icon(
-                  style: TextButton.styleFrom(
+              if (!isYoutubeOnWeb) ...[
+                if (_currentZoom > 1.05) ...[
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: _resetZoom,
+                    icon: const Icon(Icons.zoom_out_map_rounded, size: 16),
+                    label: Text(l10n.videoResetZoom),
+                  ),
+                ] else ...[
+                  Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    decoration: BoxDecoration(
+                      color: context.borderColor.withAlpha(50),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.zoom_in_rounded, size: 14, color: context.textSecondaryColor),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Pinch Zoom (1x)',
+                          style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
+                        ),
+                      ],
+                    ),
                   ),
-                  onPressed: _resetZoom,
-                  icon: const Icon(Icons.zoom_out_map_rounded, size: 16),
-                  label: Text(l10n.videoResetZoom),
-                ),
-              ] else ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: context.borderColor.withAlpha(50),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.zoom_in_rounded, size: 14, color: context.textSecondaryColor),
-                      const SizedBox(width: 3),
-                      Text(
-                        'Pinch Zoom (1x)',
-                        style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ],
             ],
           ),
@@ -647,11 +729,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                   final uri = Uri.parse(video.url);
                   await launchUrl(uri, mode: LaunchMode.externalApplication);
                 } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Gagal membuka URL: $e'), backgroundColor: AppTheme.error),
-                    );
-                  }
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Gagal membuka URL: $e'), backgroundColor: AppTheme.error),
+                  );
                 }
               },
               child: Container(

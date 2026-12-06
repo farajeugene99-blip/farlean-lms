@@ -485,7 +485,7 @@ abstract class AppLocalizations {
   /// Pesan error Firebase network-request-failed
   ///
   /// In id, this message translates to:
-  /// **'Koneksi ke server Firebase gagal. Pastikan jaringan atau Firebase Emulator aktif dan dapat dijangkau.'**
+  /// **'Koneksi ke server gagal. Periksa koneksi internet Anda lalu coba lagi.'**
   String get authErrNetworkFailed;
 
   /// Pesan error Firebase requires-recent-login

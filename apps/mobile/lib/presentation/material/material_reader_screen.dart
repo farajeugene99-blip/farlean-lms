@@ -17,6 +17,10 @@ import '../../services/file_download_service.dart';
 import '../ai/ai_tutor_screen.dart';
 import '../common/error_view.dart';
 import '../common/skeleton_box.dart';
+import '../widgets/app_liquid_glass.dart';
+import '../widgets/desktop_subpage_header.dart';
+import '../widgets/responsive_container.dart';
+import '../widgets/web_smooth_scroll.dart';
 
 class MaterialReaderScreen extends StatefulWidget {
   final String materiId;
@@ -44,7 +48,8 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
   MaterialContent? _material;
   QuillController? _quillController;
   final FocusNode _focusNode = FocusNode();
-  final ScrollController _scrollController = ScrollController();
+  final WebSmoothScrollController _scrollController =
+      WebSmoothScrollController();
   bool _isLoading = true;
   String? _errorMessage;
   bool _isRecordingView = false;
@@ -216,110 +221,221 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
     final material = _material!;
     final authProvider = context.watch<AuthProvider>();
     final isStaff = RoleGuard.isStaff(authProvider.appUser);
+    final isDesktop = ResponsiveContainer.isDesktop(context);
+
+    final List<Widget> headerActions = [
+      if (isDesktop)
+        OutlinedButton.icon(
+          onPressed: () {
+            final String initialPrompt;
+            if (material.isDocument) {
+              final safeName = material.resolvedFileName;
+              final notes = material.plainTextInstructions.trim();
+              initialPrompt = notes.isNotEmpty
+                  ? 'Bisa bantu jelaskan materi dokumen "${material.title}" (Berkas: $safeName) dengan catatan: "$notes" ini?'
+                  : 'Bisa bantu jelaskan materi dokumen "${material.title}" (Berkas: $safeName) ini?';
+            } else {
+              initialPrompt = 'Bisa bantu jelaskan materi "${material.title}" ini?';
+            }
+
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => AiTutorScreen(
+                  classId: widget.classId,
+                  meetingId: widget.meetingId,
+                  materiId: widget.materiId,
+                  materiTitle: material.title,
+                  initialPrompt: initialPrompt,
+                ),
+              ),
+            );
+          },
+          icon: Icon(Icons.auto_awesome_rounded, size: 17, color: context.secondaryAccent),
+          label: Text(l10n.aiTutorTitle),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: context.textPrimaryColor,
+            side: BorderSide(color: context.borderColor),
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        )
+      else
+        IconButton(
+          icon: const Icon(Icons.auto_awesome_rounded),
+          tooltip: l10n.aiTutorTitle,
+          onPressed: () {
+            final String initialPrompt;
+            if (material.isDocument) {
+              final safeName = material.resolvedFileName;
+              final notes = material.plainTextInstructions.trim();
+              initialPrompt = notes.isNotEmpty
+                  ? 'Bisa bantu jelaskan materi dokumen "${material.title}" (Berkas: $safeName) dengan catatan: "$notes" ini?'
+                  : 'Bisa bantu jelaskan materi dokumen "${material.title}" (Berkas: $safeName) ini?';
+            } else {
+              initialPrompt = 'Bisa bantu jelaskan materi "${material.title}" ini?';
+            }
+
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => AiTutorScreen(
+                  classId: widget.classId,
+                  meetingId: widget.meetingId,
+                  materiId: widget.materiId,
+                  materiTitle: material.title,
+                  initialPrompt: initialPrompt,
+                ),
+              ),
+            );
+          },
+        ),
+      if (material.isArticle)
+        IconButton(
+          icon: const Icon(Icons.picture_as_pdf_rounded),
+          tooltip: l10n.materialExportPdfTooltip,
+          onPressed: _isExportingPdf ? null : _exportPdf,
+        ),
+      if (isStaff)
+        IconButton(
+          icon: const Icon(Icons.edit_note_rounded),
+          tooltip: l10n.materialEditTooltip,
+          onPressed: () async {
+            final queryParams = <String, String>{};
+            if (widget.classId.isNotEmpty) queryParams['classId'] = widget.classId;
+            if (widget.meetingId.isNotEmpty) queryParams['meetingId'] = widget.meetingId;
+            final uri = Uri(
+              path: '/materials/${material.id}/edit',
+              queryParameters: queryParams.isEmpty ? null : queryParams,
+            );
+            await context.push(uri.toString(), extra: material);
+            _loadMaterial();
+          },
+        ),
+      if (!isDesktop) const SizedBox(width: 8),
+    ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(material.title),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.auto_awesome_rounded),
-            tooltip: l10n.aiTutorTitle,
-            onPressed: () {
-              final String initialPrompt;
-              if (material.isDocument) {
-                final safeName = material.resolvedFileName;
-                final notes = material.plainTextInstructions.trim();
-                initialPrompt = notes.isNotEmpty
-                    ? 'Bisa bantu jelaskan materi dokumen "${material.title}" (Berkas: $safeName) dengan catatan: "$notes" ini?'
-                    : 'Bisa bantu jelaskan materi dokumen "${material.title}" (Berkas: $safeName) ini?';
-              } else {
-                initialPrompt = 'Bisa bantu jelaskan materi "${material.title}" ini?';
-              }
-
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AiTutorScreen(
-                    classId: widget.classId,
-                    meetingId: widget.meetingId,
-                    materiId: widget.materiId,
-                    materiTitle: material.title,
-                    initialPrompt: initialPrompt,
-                  ),
+      backgroundColor: isDesktop ? context.backgroundColor : null,
+      appBar: isDesktop
+          ? null
+          : AppBar(
+              title: Text(material.title),
+              actions: headerActions,
+            ),
+      body: isDesktop
+          ? AppAtmosphericSkyBackdrop(
+              child: ResponsiveContainer(
+                maxWidth: 920,
+                child: _buildReaderBodyColumn(
+                  context,
+                  material,
+                  l10n,
+                  isDesktop: true,
+                  headerActions: headerActions,
                 ),
-              );
-            },
-          ),
-          if (material.isArticle)
-            IconButton(
-              icon: const Icon(Icons.picture_as_pdf_rounded),
-              tooltip: l10n.materialExportPdfTooltip,
-              onPressed: _isExportingPdf ? null : _exportPdf,
+              ),
+            )
+          : ResponsiveContainer(
+              maxWidth: ResponsiveContainer.contentMaxWidth,
+              child: _buildReaderBodyColumn(
+                context,
+                material,
+                l10n,
+                isDesktop: false,
+                headerActions: headerActions,
+              ),
             ),
-          if (isStaff)
-            IconButton(
-              icon: const Icon(Icons.edit_note_rounded),
-              tooltip: l10n.materialEditTooltip,
-              onPressed: () async {
-                final queryParams = <String, String>{};
-                if (widget.classId.isNotEmpty) queryParams['classId'] = widget.classId;
-                if (widget.meetingId.isNotEmpty) queryParams['meetingId'] = widget.meetingId;
-                final uri = Uri(
-                  path: '/materials/${material.id}/edit',
-                  queryParameters: queryParams.isEmpty ? null : queryParams,
-                );
-                await context.push(uri.toString(), extra: material);
-                _loadMaterial();
-              },
+    );
+  }
+
+  Widget _buildReaderBodyColumn(
+    BuildContext context,
+    MaterialContent material,
+    AppLocalizations l10n, {
+    required bool isDesktop,
+    required List<Widget> headerActions,
+  }) {
+    return Column(
+      children: [
+        if (isDesktop)
+          DesktopSubpageHeader(
+            title: material.title,
+            badgeLabel: l10n.labelVersion(material.version),
+            subtitle: l10n.materialFormat(
+              material.isDocument
+                  ? l10n.materialFormatDocument
+                  : material.format.toUpperCase(),
             ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Header Info
+            actions: headerActions,
+          )
+        else ...[
+          // Header Info (Mobile)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             color: context.surfaceColor,
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: context.primaryColor.withAlpha(20),
-                    borderRadius: BorderRadius.circular(4),
+                    color: context.primaryAccent.withAlpha(20),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                   ),
                   child: Text(
                     l10n.labelVersion(material.version),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: context.primaryColor,
+                      color: context.primaryAccent,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  l10n.materialFormat(material.isDocument ? l10n.materialFormatDocument : material.format.toUpperCase()),
-                  style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
+                  l10n.materialFormat(
+                    material.isDocument
+                        ? l10n.materialFormatDocument
+                        : material.format.toUpperCase(),
+                  ),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: context.textSecondaryColor,
+                  ),
                 ),
                 const Spacer(),
                 if (_isRecordingView) ...[
                   SizedBox(
                     width: 12,
                     height: 12,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: context.textSecondaryColor),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: context.textSecondaryColor,
+                    ),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     l10n.materialRecordingProgress,
-                    style: TextStyle(fontSize: 11, color: context.textSecondaryColor, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: context.textSecondaryColor,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ] else if (_recordSuccess) ...[
-                  const Icon(Icons.check_circle_outline_rounded, size: 14, color: AppTheme.success),
+                  const Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 14,
+                    color: AppTheme.success,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     l10n.materialRecordedOpened,
-                    style: const TextStyle(fontSize: 11, color: AppTheme.success, fontWeight: FontWeight.w500),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.success,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ] else if (_recordError != null) ...[
                   InkWell(
@@ -327,11 +443,19 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.warning_amber_rounded, size: 14, color: AppTheme.warning),
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          size: 14,
+                          color: AppTheme.warning,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           l10n.materialNotSyncedTapRetry,
-                          style: const TextStyle(fontSize: 11, color: AppTheme.warning, fontWeight: FontWeight.w500),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppTheme.warning,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ],
                     ),
@@ -341,98 +465,174 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
             ),
           ),
           const Divider(height: 1),
+        ],
 
-          // Tampilan Konten: Dokumen vs Artikel
-          if (material.isDocument)
-            Expanded(
-              child: _buildDocumentReaderBody(context, material, l10n),
-            )
-          else ...[
-            // Quill Editor (Read-Only)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: QuillEditor(
-                  controller: _quillController!,
-                  focusNode: _focusNode,
-                  scrollController: _scrollController,
-                  config: QuillEditorConfig(
-                    autoFocus: false,
-                    expands: true,
-                    padding: EdgeInsets.zero,
-                    placeholder: l10n.materialEmptyPlaceholder,
-                    customStyles: DefaultStyles(
-                      paragraph: DefaultTextBlockStyle(
-                        TextStyle(
-                          color: context.textPrimaryColor,
-                          fontSize: 15,
-                          height: 1.5,
+        // Tampilan Konten: Dokumen vs Artikel (Permukaan Solid Kontras Tinggi)
+        if (material.isDocument)
+          Expanded(
+            child: _buildDocumentReaderBody(context, material, l10n),
+          )
+        else ...[
+          Expanded(
+            child: Padding(
+              padding: isDesktop
+                  ? const EdgeInsets.fromLTRB(28, 12, 28, 24)
+                  : EdgeInsets.zero,
+              child: Container(
+                width: double.infinity,
+                decoration: isDesktop
+                    ? BoxDecoration(
+                        color: context.solidContentColor,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                        border: Border.all(
+                          color:
+                              context.strongBorderColor.withValues(alpha: 0.40),
+                          width: 1.2,
                         ),
-                        const HorizontalSpacing(0, 0),
-                        const VerticalSpacing(0, 0),
-                        const VerticalSpacing(0, 0),
-                        null,
+                      )
+                    : BoxDecoration(color: context.solidContentColor),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: isDesktop
+                          ? ResponsiveContainer.readerMaxWidth
+                          : double.infinity,
+                    ),
+                    child: Padding(
+                      padding: isDesktop
+                          ? const EdgeInsets.symmetric(
+                              horizontal: 28,
+                              vertical: 24,
+                            )
+                          : const EdgeInsets.all(16.0),
+                      child: WebSmoothScroll(
+                        controller: _scrollController,
+                        child: QuillEditor(
+                          controller: _quillController!,
+                          focusNode: _focusNode,
+                          scrollController: _scrollController,
+                          config: QuillEditorConfig(
+                            autoFocus: false,
+                            expands: true,
+                            padding: EdgeInsets.zero,
+                            placeholder: l10n.materialEmptyPlaceholder,
+                            customStyles: DefaultStyles(
+                              paragraph: DefaultTextBlockStyle(
+                                TextStyle(
+                                  color: context.textPrimaryColor,
+                                  fontSize: 15.5,
+                                  height: 1.55,
+                                ),
+                                const HorizontalSpacing(0, 0),
+                                const VerticalSpacing(0, 0),
+                                const VerticalSpacing(0, 0),
+                                null,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
+          ),
 
-            // Seksi Lampiran Berkas Dokumen Materi
-            if (material.attachments.isNotEmpty)
-              Material(
-                color: context.surfaceColor,
-                shape: Border(top: BorderSide(color: context.borderColor)),
+          // Seksi Lampiran Berkas Dokumen Materi
+          if (material.attachments.isNotEmpty)
+            Padding(
+              padding: isDesktop
+                  ? const EdgeInsets.fromLTRB(28, 0, 28, 20)
+                  : EdgeInsets.zero,
+              child: Material(
+                color: context.solidContentColor,
+                shape: isDesktop
+                    ? RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                        side: BorderSide(color: context.borderColor),
+                      )
+                    : Border(top: BorderSide(color: context.borderColor)),
                 child: ExpansionTile(
                   initiallyExpanded: true,
-                  leading: const Icon(Icons.folder_shared_rounded, color: AppTheme.primary),
+                  leading: Icon(
+                    Icons.folder_shared_rounded,
+                    color: context.primaryAccent,
+                  ),
                   title: Text(
                     '${l10n.materialAttachmentsTitle} (${material.attachments.length})',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   children: [
                     for (final item in material.attachments)
-                      Builder(builder: (ctx) {
-                        final parsed = CloudinaryUploadResult.parseEncodedUrl(item);
-                        final rawUrl = parsed['url'] as String;
-                        final fileName = parsed['fileName'] as String;
-                        final sizeBytes = parsed['sizeBytes'] as int?;
-                        final sizeStr = (sizeBytes != null && sizeBytes > 0)
-                            ? CloudinaryUploadService.formatFileSize(sizeBytes)
-                            : null;
+                      Builder(
+                        builder: (ctx) {
+                          final parsed =
+                              CloudinaryUploadResult.parseEncodedUrl(item);
+                          final rawUrl = parsed['url'] as String;
+                          final fileName = parsed['fileName'] as String;
+                          final sizeBytes = parsed['sizeBytes'] as int?;
+                          final sizeStr =
+                              (sizeBytes != null && sizeBytes > 0)
+                                  ? CloudinaryUploadService.formatFileSize(
+                                      sizeBytes,
+                                    )
+                                  : null;
 
-                        return ListTile(
-                          dense: true,
-                          leading: const Icon(Icons.description_outlined, color: AppTheme.primary),
-                          title: Text(
-                            fileName,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: sizeStr != null
-                              ? Text(
-                                  sizeStr,
-                                  style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
-                                )
-                              : null,
-                          trailing: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          return ListTile(
+                            dense: true,
+                            leading: Icon(
+                              Icons.description_outlined,
+                              color: context.primaryAccent,
                             ),
-                            icon: const Icon(Icons.open_in_new_rounded, size: 14),
-                            label: Text(l10n.materialAttachmentOpen, style: const TextStyle(fontSize: 11)),
-                            onPressed: () => _openAttachmentUrl(context, rawUrl),
-                          ),
-                        );
-                      }),
+                            title: Text(
+                              fileName,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: sizeStr != null
+                                ? Text(
+                                    sizeStr,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: context.textSecondaryColor,
+                                    ),
+                                  )
+                                : null,
+                            trailing: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.open_in_new_rounded,
+                                size: 14,
+                              ),
+                              label: Text(
+                                l10n.materialAttachmentOpen,
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                              onPressed: () =>
+                                  _openAttachmentUrl(context, rawUrl),
+                            ),
+                          );
+                        },
+                      ),
                   ],
                 ),
               ),
-          ],
+            ),
         ],
-      ),
+      ],
     );
   }
 
@@ -574,9 +774,12 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: context.surfaceColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: context.borderColor),
+                color: context.solidContentColor,
+                borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                border: Border.all(
+                  color: context.strongBorderColor.withValues(alpha: 0.40),
+                  width: 1.2,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -610,16 +813,12 @@ class _MaterialReaderScreenState extends State<MaterialReaderScreen> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: context.surfaceColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: context.borderColor, width: 1.2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(8),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              color: context.solidContentColor,
+              borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+              border: Border.all(
+                color: context.strongBorderColor.withValues(alpha: 0.42),
+                width: 1.2,
+              ),
             ),
             child: Column(
               children: [

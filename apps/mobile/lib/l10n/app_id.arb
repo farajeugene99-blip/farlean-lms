@@ -213,7 +213,7 @@
   "authErrTooManyRequests": "Terlalu banyak percobaan gagal. Silakan tunggu beberapa saat lagi.",
   "@authErrTooManyRequests": { "description": "Pesan error Firebase too-many-requests" },
 
-  "authErrNetworkFailed": "Koneksi ke server Firebase gagal. Pastikan jaringan atau Firebase Emulator aktif dan dapat dijangkau.",
+  "authErrNetworkFailed": "Koneksi ke server gagal. Periksa koneksi internet Anda lalu coba lagi.",
   "@authErrNetworkFailed": { "description": "Pesan error Firebase network-request-failed" },
 
   "authErrRequiresRecentLogin": "Sesi Anda telah kedaluwarsa. Harap keluar dan masuk kembali sebelum mengubah kata sandi.",

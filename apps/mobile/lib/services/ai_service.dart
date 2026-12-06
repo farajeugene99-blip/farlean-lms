@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -45,6 +46,15 @@ class AiResponse {
 }
 
 class AiService {
+  /// Batas maksimal giliran histori percakapan yang dikirim ke server agar token input tetap ramping.
+  static const int maxHistoryMessages = 6;
+
+  /// Batas karakter per pesan histori yang dikirim ulang.
+  static const int maxHistoryItemChars = 400;
+
+  /// Timeout permintaan AI Tutor agar aplikasi tidak menggantung terlalu lama.
+  static const Duration tutorTimeout = Duration(seconds: 20);
+
   final FirebaseAuth? _auth;
   final http.Client _httpClient;
   final Future<String?> Function()? tokenProvider;
@@ -79,6 +89,7 @@ class AiService {
     String? classId,
     String? meetingId,
     String? materiId,
+    List<Map<String, String>>? history,
   }) async {
     final cleanPrompt = prompt.trim();
     if (cleanPrompt.isEmpty) {
@@ -104,6 +115,27 @@ class AiService {
       if (materiId != null && materiId.trim().isNotEmpty) {
         payload['materiId'] = materiId.trim();
       }
+      if (history != null && history.isNotEmpty) {
+        final trimmedHistory = <Map<String, String>>[];
+        final recentSlice = history.length > maxHistoryMessages
+            ? history.sublist(history.length - maxHistoryMessages)
+            : history;
+        for (final item in recentSlice) {
+          final role = (item['role'] ?? '').trim().toLowerCase();
+          final text = (item['text'] ?? '').trim();
+          if ((role == 'user' || role == 'model') && text.isNotEmpty) {
+            trimmedHistory.add({
+              'role': role,
+              'text': text.length > maxHistoryItemChars
+                  ? '${text.substring(0, maxHistoryItemChars)}...'
+                  : text,
+            });
+          }
+        }
+        if (trimmedHistory.isNotEmpty) {
+          payload['history'] = trimmedHistory;
+        }
+      }
 
       final response = await _httpClient.post(
         Uri.parse(ApiConfig.aiUrl),
@@ -112,7 +144,7 @@ class AiService {
           'Authorization': 'Bearer $token',
         },
         body: jsonEncode(payload),
-      ).timeout(const Duration(seconds: 25));
+      ).timeout(tutorTimeout);
 
       final data = _tryParseJson(response.body);
 
@@ -160,6 +192,12 @@ class AiService {
           ? (data['error'] ?? data['message'] ?? 'Gagal menghubungi AI Tutor (${response.statusCode})')
           : 'Gagal menghubungi server AI (${response.statusCode})';
       throw AiException(errorMsg.toString(), statusCode: response.statusCode);
+    } on TimeoutException {
+      throw const AiException(
+        'Hutao-AI membutuhkan waktu terlalu lama untuk merespons. Silakan coba kirim ulang pertanyaan Anda.',
+        statusCode: 504,
+        code: 'TIMEOUT',
+      );
     } catch (e) {
       if (e is AiException) rethrow;
       debugPrint('AI Tutor error: $e');
@@ -229,6 +267,12 @@ class AiService {
           ? (data['error'] ?? data['message'] ?? 'Gagal membuat draf video (${response.statusCode})')
           : 'Gagal menghubungi server AI (${response.statusCode})';
       throw AiException(errorMsg.toString(), statusCode: response.statusCode);
+    } on TimeoutException {
+      throw const AiException(
+        'Layanan AI Video Generator membutuhkan waktu terlalu lama untuk merespons. Silakan coba lagi.',
+        statusCode: 504,
+        code: 'TIMEOUT',
+      );
     } catch (e) {
       if (e is AiException) rethrow;
       debugPrint('AI Video draft error: $e');

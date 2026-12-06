@@ -17,6 +17,9 @@ import '../../services/auth_provider.dart';
 import '../../services/grade_service.dart';
 import '../common/error_view.dart';
 import '../common/loading_indicator.dart';
+import '../widgets/app_liquid_glass.dart';
+import '../widgets/desktop_subpage_header.dart';
+import '../widgets/responsive_container.dart';
 
 class PosttestScreen extends StatefulWidget {
   final String posttestId;
@@ -589,56 +592,75 @@ class _PosttestScreenState extends State<PosttestScreen> {
     final currentQ = _questions[_currentQuestionIndex];
     final selectedOption = _answers[currentQ.id];
     final isDark = context.isDarkMode;
-    final accentColor = isDark ? const Color(0xFFC084FC) : Colors.deepPurple;
+    final accentColor = context.primaryAccent;
+    final isDesktop = ResponsiveContainer.isDesktop(context);
 
     final minutes = _remainingSeconds ~/ 60;
     final seconds = _remainingSeconds % 60;
     final timerText = '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    final timerColor = _remainingSeconds < 180 ? context.errorAccent : context.primaryAccent;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(posttest.title),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: _remainingSeconds < 180 ? AppTheme.error.withAlpha(20) : context.primaryColor.withAlpha(20),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.timer_outlined,
-                  size: 16,
-                  color: _remainingSeconds < 180 ? AppTheme.error : context.primaryColor,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  timerText,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: _remainingSeconds < 180 ? AppTheme.error : context.primaryColor,
-                  ),
-                ),
-              ],
+    final timerBadge = Container(
+      margin: isDesktop ? EdgeInsets.zero : const EdgeInsets.only(right: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: timerColor.withAlpha(isDark ? 32 : 20),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: timerColor, width: 1.2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.timer_outlined,
+            size: 16,
+            color: timerColor,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            timerText,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: timerColor,
             ),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Question Progress Indicator
-          LinearProgressIndicator(
-            value: (_currentQuestionIndex + 1) / _questions.length,
-            backgroundColor: context.borderColor,
-            valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+    );
+
+    final quizBody = Column(
+      children: [
+        if (isDesktop)
+          DesktopSubpageHeader(
+            title: posttest.title,
+            badgeLabel: l10n.quizQuestionOf(_currentQuestionIndex + 1, _questions.length),
+            badgeColor: accentColor,
+            subtitle: l10n.meetingModulePosttest,
+            onBack: _confirmExitQuiz,
+            actions: [timerBadge],
           ),
 
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
+        // Question Progress Indicator
+        Padding(
+          padding: isDesktop ? const EdgeInsets.fromLTRB(28, 8, 28, 0) : EdgeInsets.zero,
+          child: ClipRRect(
+            borderRadius: isDesktop ? BorderRadius.circular(999) : BorderRadius.zero,
+            child: LinearProgressIndicator(
+              value: (_currentQuestionIndex + 1) / _questions.length,
+              minHeight: isDesktop ? 6 : 4,
+              backgroundColor: context.borderColor,
+              valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+            ),
+          ),
+        ),
+
+        Expanded(
+          child: ListView(
+            padding: isDesktop
+                ? const EdgeInsets.fromLTRB(28, 18, 28, 24)
+                : const EdgeInsets.all(20),
+            children: [
+              if (!isDesktop) ...[
                 Row(
                   children: [
                     Text(
@@ -648,63 +670,93 @@ class _PosttestScreenState extends State<PosttestScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
+              ],
 
-                // Question Text
-                Text(
-                  currentQ.text,
-                  style: Theme.of(context).textTheme.titleLarge,
+              // Question Text (Solid Surface, Tegas Border, Radius 12px)
+              Container(
+                padding: EdgeInsets.all(isDesktop ? 22 : 18),
+                decoration: BoxDecoration(
+                  color: context.solidContentColor,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                  border: Border.all(
+                    color: context.strongBorderColor.withValues(alpha: 0.42),
+                    width: 1.2,
+                  ),
                 ),
-                const SizedBox(height: 24),
+                child: Text(
+                  currentQ.text,
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.42,
+                    color: context.textPrimaryColor,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
 
-                // Options List
-                ...List.generate(currentQ.options.length, (idx) {
-                  final isSelected = selectedOption == idx;
-                  final optionChar = String.fromCharCode(65 + idx); // A, B, C...
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: InkWell(
-                      onTap: _isSubmitting ? null : () => _onAnswerSelected(currentQ.id, idx),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: isSelected ? accentColor.withAlpha(25) : context.cardColor,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isSelected ? accentColor : context.borderColor,
-                            width: isSelected ? 2 : 1,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 14,
-                              backgroundColor: isSelected ? accentColor : context.backgroundColor,
-                              child: Text(
-                                optionChar,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: isSelected ? Colors.white : context.textPrimaryColor,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Text(
-                                currentQ.options[idx],
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                ),
-                              ),
-                            ),
-                          ],
+              // Options List (Solid/Tinted Surface, Radius 8px)
+              ...List.generate(currentQ.options.length, (idx) {
+                final isSelected = selectedOption == idx;
+                final optionChar = String.fromCharCode(65 + idx); // A, B, C...
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: InkWell(
+                    onTap: _isSubmitting
+                        ? null
+                        : () => _onAnswerSelected(currentQ.id, idx),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? context.tintedSurfaceColor
+                            : context.solidContentColor,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppTheme.primary
+                              : context.borderColor,
+                          width: isSelected ? 1.8 : 1.0,
                         ),
                       ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 14,
+                            backgroundColor: isSelected
+                                ? AppTheme.primaryStrong
+                                : context.tintedSurfaceColor,
+                            child: Text(
+                              optionChar,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: isSelected
+                                    ? Colors.white
+                                    : context.textPrimaryColor,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              currentQ.options[idx],
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w400,
+                                color: context.textPrimaryColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  );
-                }),
+                  ),
+                );
+              }),
               ],
             ),
           ),
@@ -713,7 +765,7 @@ class _PosttestScreenState extends State<PosttestScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: context.surfaceColor,
+              color: context.solidContentColor,
               border: Border(top: BorderSide(color: context.borderColor)),
             ),
             child: Row(
@@ -748,8 +800,53 @@ class _PosttestScreenState extends State<PosttestScreen> {
             ),
           ),
         ],
+      );
+
+    return Scaffold(
+      backgroundColor: isDesktop ? context.backgroundColor : null,
+      appBar: isDesktop
+          ? null
+          : AppBar(
+              title: Text(posttest.title),
+              actions: [timerBadge],
+            ),
+      body: isDesktop
+          ? AppAtmosphericSkyBackdrop(
+              child: ResponsiveContainer(
+                maxWidth: 880,
+                child: quizBody,
+              ),
+            )
+          : quizBody,
+    );
+  }
+
+  Future<void> _confirmExitQuiz() async {
+    if (_isSubmitting) return;
+    final l10n = AppLocalizations.of(context);
+    final shouldExit = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.meetingModulePosttest),
+        content: const Text(
+          'Pengerjaan kuis masih berlangsung. Yakin ingin keluar dari halaman ini?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.btnCancel),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Keluar'),
+          ),
+        ],
       ),
     );
+    if (shouldExit == true && mounted) {
+      Navigator.of(context).maybePop();
+    }
   }
 
   Widget _buildMateriGateScreen() {

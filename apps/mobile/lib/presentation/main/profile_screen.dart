@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -16,6 +17,7 @@ import '../../services/class_provider.dart';
 import '../../services/locale_provider.dart';
 import '../../services/theme_provider.dart';
 import '../auth/auth_error_localization.dart';
+import '../widgets/responsive_container.dart';
 import 'main_shell.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -41,6 +43,7 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
   String? _nimNip;
   bool _isLoadingIdentity = false;
   bool _isLoggingOut = false;
+  bool _entered = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -51,11 +54,20 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
     _userRepository = widget.userRepository ?? UserRepository();
     _attemptRepository = widget.attemptRepository ?? AttemptRepository();
     _cacheManagementService = widget.cacheManagementService ?? CacheManagementService();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() => _entered = true);
+      }
+    });
     _loadPrivateIdentity();
   }
 
   Future<void> _loadPrivateIdentity() async {
     final authProvider = context.read<AuthProvider>();
+    if (!authProvider.isAuthenticated || authProvider.isSigningOut) return;
+    if (Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser == null) {
+      return;
+    }
     final uid = authProvider.firebaseUser?.uid;
     if (uid == null) return;
 
@@ -550,6 +562,7 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
 
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: true,
       barrierDismissible: false,
       builder: (dialogContext) {
         bool isDialogLoggingOut = false;
@@ -594,7 +607,9 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
                     onPressed: isDialogLoggingOut
                         ? null
                         : () {
-                            if (dialogContext.mounted) Navigator.pop(dialogContext, false);
+                            if (dialogContext.mounted) {
+                              Navigator.of(dialogContext, rootNavigator: true).pop(false);
+                            }
                           },
                     child: Text(l10n.btnCancel),
                   ),
@@ -604,7 +619,9 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
                         ? null
                         : () {
                             setDialogState(() => isDialogLoggingOut = true);
-                            if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+                            if (dialogContext.mounted) {
+                              Navigator.of(dialogContext, rootNavigator: true).pop(true);
+                            }
                           },
                     child: isDialogLoggingOut
                         ? const SizedBox(
@@ -626,20 +643,34 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
 
     setState(() => _isLoggingOut = true);
     final messenger = ScaffoldMessenger.of(context);
+    final classProvider = context.read<ClassProvider>();
+    GoRouter? router;
+    try {
+      router = GoRouter.of(context);
+    } catch (_) {
+      router = null;
+    }
 
     try {
-      try {
-        await context.read<ClassProvider>().clear();
-      } catch (_) {}
       MainShell.activeClassId = null;
       await authProvider.signOut();
+      try {
+        await classProvider.clear();
+      } catch (_) {}
+      if (router != null &&
+          router.routeInformationProvider.value.uri.path !=
+              AppConstants.loginRoute) {
+        router.go(AppConstants.loginRoute);
+      }
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(l10n.profileLogoutFailed(e.toString())),
-          backgroundColor: AppTheme.error,
-        ),
-      );
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(l10n.profileLogoutFailed(e.toString())),
+            backgroundColor: AppTheme.error,
+          ),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoggingOut = false);
@@ -656,6 +687,9 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
     super.build(context);
     final l10n = AppLocalizations.of(context);
     final authProvider = context.watch<AuthProvider>();
+    if (!authProvider.isAuthenticated || authProvider.isSigningOut) {
+      return const SizedBox.shrink();
+    }
     final firebaseUser = authProvider.firebaseUser;
     final appUser = authProvider.appUser;
 
@@ -674,6 +708,399 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
       identityLabel = 'NIP';
     } else {
       identityLabel = null;
+    }
+
+    final isDesktop = ResponsiveContainer.isDesktop(context);
+    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final entryDuration =
+        disableAnimations ? Duration.zero : const Duration(milliseconds: 420);
+
+    final settingsCard = Card(
+      elevation: isDesktop ? 0 : null,
+      shape: isDesktop
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: context.borderColor, width: 1),
+            )
+          : null,
+      clipBehavior: Clip.antiAlias,
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          hoverColor: context.primaryAccent.withAlpha(context.isDarkMode ? 22 : 12),
+        ),
+        child: Column(
+          children: [
+          if (!isDesktop && identityLabel != null) ...[
+            ListTile(
+              leading: const Icon(Icons.badge_outlined),
+              title: Text(l10n.profileIdentityTitle(identityLabel)),
+              subtitle: Text(
+                _isLoadingIdentity
+                    ? l10n.labelLoading
+                    : (_nimNip != null && _nimNip!.isNotEmpty
+                        ? _nimNip!
+                        : l10n.profileIdentityNotSet),
+              ),
+              trailing: IconButton(
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                onPressed: () => _showEditNimDialog(identityLabel!),
+              ),
+            ),
+            const Divider(height: 1),
+          ],
+          if (authProvider.hasPasswordProvider) ...[
+            ListTile(
+              leading: const Icon(Icons.lock_outline_rounded),
+              title: Text(l10n.profileSecurityTitle),
+              subtitle: Text(l10n.profileSecuritySubtitle),
+              trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+              onTap: _showChangePasswordDialog,
+            ),
+            const Divider(height: 1),
+          ],
+          ListTile(
+            leading: const Icon(Icons.storage_rounded),
+            title: Text(l10n.profileCacheTitle),
+            subtitle: Text(l10n.profileCacheSubtitle),
+            trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+            onTap: _showCacheManagementDialog,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.palette_outlined),
+            title: Text(l10n.profileThemeTitle),
+            subtitle: Text(_getThemeModeName(context, l10n)),
+            trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+            onTap: _showThemeSelectionDialog,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.language_rounded),
+            title: Text(l10n.profileLanguageTitle),
+            subtitle: Text(_getLanguageName(context, l10n)),
+            trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+            onTap: _showLanguageSelectionDialog,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.security_rounded),
+            title: Text(l10n.profileEmailVerificationTitle),
+            subtitle: Text(isVerified ? l10n.profileEmailVerified : l10n.profileEmailPending),
+            trailing: Icon(
+              isVerified ? Icons.check_circle_rounded : Icons.pending_rounded,
+              color: isVerified ? AppTheme.success : AppTheme.warning,
+              size: 20,
+            ),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: Icon(
+              authProvider.isRoleOutOfSync ? Icons.sync_problem_rounded : Icons.sync_rounded,
+              color: authProvider.isRoleOutOfSync ? AppTheme.warning : null,
+            ),
+            title: Text(l10n.profileSyncTitle),
+            subtitle: Text(
+              authProvider.isRoleOutOfSync
+                  ? l10n.profileSyncOutOfSync(
+                      appUser?.claimsRole?.value ?? 'USER',
+                      appUser?.role.value ?? 'USER',
+                    )
+                  : l10n.profileSyncUpToDate,
+            ),
+              trailing: IconButton(
+                icon: const Icon(Icons.refresh_rounded),
+                tooltip: l10n.profileRefreshSessionTooltip,
+                onPressed: () async {
+                  await authProvider.refreshSession();
+                  await _loadPrivateIdentity();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.profileSessionRefreshed),
+                        backgroundColor: AppTheme.success,
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final logoutButton = ElevatedButton.icon(
+      onPressed: _isLoggingOut ? null : _confirmAndSignOut,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppTheme.error,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(50),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        elevation: 0,
+      ),
+      icon: _isLoggingOut
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            )
+          : const Icon(Icons.logout_rounded, size: 20),
+      label: Text(
+        _isLoggingOut ? l10n.profileLoggingOut : l10n.profileLogoutBtn,
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+      ),
+    );
+
+    if (isDesktop) {
+      return Scaffold(
+        backgroundColor: context.backgroundColor,
+        body: ResponsiveContainer.content(
+          child: AnimatedOpacity(
+            opacity: _entered || disableAnimations ? 1.0 : 0.0,
+            duration: entryDuration,
+            curve: Curves.easeOutCubic,
+            child: AnimatedSlide(
+              offset: _entered || disableAnimations ? Offset.zero : const Offset(0, 0.02),
+              duration: entryDuration,
+              curve: Curves.easeOutCubic,
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+                children: [
+                  Text(
+                    l10n.profileScreenTitle,
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                      color: context.textPrimaryColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Kelola informasi akun, preferensi tampilan, dan keamanan.',
+                    style: TextStyle(fontSize: 13, color: context.textSecondaryColor),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: context.surfaceColor,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: context.borderColor, width: 1),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF0F172A).withAlpha(
+                                  context.isDarkMode ? 45 : 10,
+                                ),
+                                blurRadius: 16,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              CircleAvatar(
+                                radius: 42,
+                                backgroundColor: context.primaryAccent.withAlpha(
+                                  context.isDarkMode ? 36 : 22,
+                                ),
+                                child: Icon(
+                                  Icons.person_rounded,
+                                  size: 46,
+                                  color: context.primaryAccent,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      displayName,
+                                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.edit_outlined, size: 18),
+                                    tooltip: l10n.profileEditNameTooltip,
+                                    onPressed: () => _showEditNameDialog(displayName),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                email,
+                                style: TextStyle(fontSize: 13, color: context.textSecondaryColor),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 14),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: context.backgroundColor,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: context.borderColor, width: 1),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      isVerified ? Icons.verified_user_rounded : Icons.pending_rounded,
+                                      size: 16,
+                                      color: isVerified ? context.successAccent : context.warningAccent,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Flexible(
+                                      child: Text(
+                                        isVerified
+                                            ? l10n.profileEmailVerified
+                                            : l10n.profileEmailPending,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: isVerified
+                                              ? context.successAccent
+                                              : context.warningAccent,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  _buildBadge(l10n.profileBadgeType(accountType), context.primaryAccent),
+                                  _buildBadge(l10n.profileBadgeRole(role), context.secondaryAccent),
+                                ],
+                              ),
+                              if (identityLabel != null) ...[
+                                const SizedBox(height: 20),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  decoration: BoxDecoration(
+                                    color: context.backgroundColor,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: context.borderColor, width: 1),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.badge_outlined, size: 20, color: context.primaryAccent),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              l10n.profileIdentityTitle(identityLabel),
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: context.textSecondaryColor,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              _isLoadingIdentity
+                                                  ? l10n.labelLoading
+                                                  : (_nimNip != null && _nimNip!.isNotEmpty
+                                                      ? _nimNip!
+                                                      : l10n.profileIdentityNotSet),
+                                              style: const TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.edit_outlined, size: 18),
+                                        onPressed: () => _showEditNimDialog(identityLabel!),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        flex: 7,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            settingsCard,
+                            const SizedBox(height: 16),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: OutlinedButton.icon(
+                                onPressed: _isLoggingOut ? null : _confirmAndSignOut,
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: context.errorAccent,
+                                  backgroundColor: context.errorAccent.withAlpha(
+                                    context.isDarkMode ? 24 : 12,
+                                  ),
+                                  side: BorderSide(
+                                    color: context.errorAccent.withAlpha(
+                                      context.isDarkMode ? 90 : 70,
+                                    ),
+                                  ),
+                                  minimumSize: const Size(0, 44),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                icon: _isLoggingOut
+                                    ? SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: context.errorAccent,
+                                        ),
+                                      )
+                                    : const Icon(Icons.logout_rounded, size: 18),
+                                label: Text(
+                                  _isLoggingOut
+                                      ? l10n.profileLoggingOut
+                                      : l10n.profileLogoutBtn,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
     }
 
     return Scaffold(
@@ -726,8 +1153,8 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _buildBadge(l10n.profileBadgeType(accountType), AppTheme.primary),
-                      _buildBadge(l10n.profileBadgeRole(role), AppTheme.secondary),
+                      _buildBadge(l10n.profileBadgeType(accountType), context.primaryAccent),
+                      _buildBadge(l10n.profileBadgeRole(role), context.secondaryAccent),
                     ],
                   ),
                 ],
@@ -735,130 +1162,9 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
             ),
           ),
           const SizedBox(height: 16),
-          Card(
-            child: Column(
-              children: [
-                if (identityLabel != null) ...[
-                  ListTile(
-                    leading: const Icon(Icons.badge_outlined),
-                    title: Text(l10n.profileIdentityTitle(identityLabel)),
-                    subtitle: Text(
-                      _isLoadingIdentity
-                          ? l10n.labelLoading
-                          : (_nimNip != null && _nimNip!.isNotEmpty
-                              ? _nimNip!
-                              : l10n.profileIdentityNotSet),
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 20),
-                      onPressed: () => _showEditNimDialog(identityLabel!),
-                    ),
-                  ),
-                  const Divider(height: 1),
-                ],
-                if (authProvider.hasPasswordProvider) ...[
-                  ListTile(
-                    leading: const Icon(Icons.lock_outline_rounded),
-                    title: Text(l10n.profileSecurityTitle),
-                    subtitle: Text(l10n.profileSecuritySubtitle),
-                    trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                    onTap: _showChangePasswordDialog,
-                  ),
-                  const Divider(height: 1),
-                ],
-                ListTile(
-                  leading: const Icon(Icons.storage_rounded),
-                  title: Text(l10n.profileCacheTitle),
-                  subtitle: Text(l10n.profileCacheSubtitle),
-                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                  onTap: _showCacheManagementDialog,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.palette_outlined),
-                  title: Text(l10n.profileThemeTitle),
-                  subtitle: Text(_getThemeModeName(context, l10n)),
-                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                  onTap: _showThemeSelectionDialog,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.language_rounded),
-                  title: Text(l10n.profileLanguageTitle),
-                  subtitle: Text(_getLanguageName(context, l10n)),
-                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-                  onTap: _showLanguageSelectionDialog,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.security_rounded),
-                  title: Text(l10n.profileEmailVerificationTitle),
-                  subtitle: Text(isVerified ? l10n.profileEmailVerified : l10n.profileEmailPending),
-                  trailing: Icon(
-                    isVerified ? Icons.check_circle_rounded : Icons.pending_rounded,
-                    color: isVerified ? AppTheme.success : AppTheme.warning,
-                    size: 20,
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Icon(
-                    authProvider.isRoleOutOfSync ? Icons.sync_problem_rounded : Icons.sync_rounded,
-                    color: authProvider.isRoleOutOfSync ? AppTheme.warning : null,
-                  ),
-                  title: Text(l10n.profileSyncTitle),
-                  subtitle: Text(
-                    authProvider.isRoleOutOfSync
-                        ? l10n.profileSyncOutOfSync(
-                            appUser?.claimsRole?.value ?? 'USER',
-                            appUser?.role.value ?? 'USER',
-                          )
-                        : l10n.profileSyncUpToDate,
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.refresh_rounded),
-                    tooltip: l10n.profileRefreshSessionTooltip,
-                    onPressed: () async {
-                      await authProvider.refreshSession();
-                      await _loadPrivateIdentity();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(l10n.profileSessionRefreshed),
-                            backgroundColor: AppTheme.success,
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
+          settingsCard,
           const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: _isLoggingOut ? null : _confirmAndSignOut,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.error,
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              elevation: 0,
-            ),
-            icon: _isLoggingOut
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Icon(Icons.logout_rounded, size: 20),
-            label: Text(
-              _isLoggingOut ? l10n.profileLoggingOut : l10n.profileLogoutBtn,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-            ),
-          ),
+          logoutButton,
           const SizedBox(height: 32),
         ],
       ),
@@ -1023,12 +1329,13 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
   }
 
   Widget _buildBadge(String text, Color color) {
+    final isDark = context.isDarkMode;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withAlpha(25),
+        color: color.withAlpha(isDark ? 36 : 22),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withAlpha(60)),
+        border: Border.all(color: color.withAlpha(isDark ? 95 : 65)),
       ),
       child: Text(
         text,

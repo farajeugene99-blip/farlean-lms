@@ -23,6 +23,7 @@ class MeetingRepository {
   Future<List<Meeting>> getMeetingsByClass(String classId, {bool isStaff = false}) async {
     final firestore = _firestore;
     if (firestore == null) return [];
+    if (_auth != null && _auth.currentUser == null) return [];
 
     try {
       Query<Map<String, dynamic>> query = firestore
@@ -49,6 +50,7 @@ class MeetingRepository {
   Future<int> getMeetingCount(String classId, {bool isStaff = false}) async {
     final firestore = _firestore;
     if (firestore == null) return 0;
+    if (_auth != null && _auth.currentUser == null) return 0;
 
     try {
       Query<Map<String, dynamic>> query = firestore
@@ -72,6 +74,7 @@ class MeetingRepository {
   Future<Meeting?> getMeeting(String meetingId) async {
     final firestore = _firestore;
     if (firestore == null) return null;
+    if (_auth != null && _auth.currentUser == null) return null;
 
     try {
       final doc = await firestore.collection('meetings').doc(meetingId).get();

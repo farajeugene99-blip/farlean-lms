@@ -5,6 +5,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../services/auth_provider.dart';
 import '../common/app_logo.dart';
 import '../common/google_logo.dart';
+import '../widgets/responsive_container.dart';
 import 'auth_error_localization.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -93,10 +94,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.authAppBarRegister)),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Form(
-            key: _formKey,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: ResponsiveContainer.auth(
+              child: Form(
+                key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -242,6 +245,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ],
             ),
           ),
+          ),
+        ),
         ),
       ),
     );

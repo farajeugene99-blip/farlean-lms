@@ -223,7 +223,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get authErrNetworkFailed =>
-      'Koneksi ke server Firebase gagal. Pastikan jaringan atau Firebase Emulator aktif dan dapat dijangkau.';
+      'Koneksi ke server gagal. Periksa koneksi internet Anda lalu coba lagi.';
 
   @override
   String get authErrRequiresRecentLogin =>

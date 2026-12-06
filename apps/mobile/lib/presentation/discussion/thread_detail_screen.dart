@@ -8,6 +8,8 @@ import '../../repositories/discussion_repository.dart';
 import '../../services/auth_provider.dart';
 import '../common/error_view.dart';
 import '../common/loading_indicator.dart';
+import '../widgets/desktop_subpage_header.dart';
+import '../widgets/responsive_container.dart';
 
 class ThreadDetailScreen extends StatefulWidget {
   final String discussionId;
@@ -422,97 +424,114 @@ class _ThreadDetailScreenState extends State<ThreadDetailScreen> {
     final isAuthor = currentUser?.uid == thread.authorId;
     final isStaff = RoleGuard.isStaff(currentUser);
     final isArchived = thread.status == DiscussionStatus.archived;
+    final isDesktop = ResponsiveContainer.isDesktop(context);
+    final statusBadgeColor = isArchived ? context.warningAccent : context.successAccent;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.discussionDetailTitle),
-        actions: [
-          if (!isArchived && isAuthor)
-            IconButton(
-              icon: const Icon(Icons.edit_outlined),
-              tooltip: l10n.discussionEditTooltip,
-              onPressed: _showEditThreadDialog,
-            ),
-          if (!isArchived && (isAuthor || isStaff))
-            IconButton(
-              icon: const Icon(Icons.archive_outlined),
-              tooltip: l10n.discussionArchiveTooltip,
-              onPressed: _confirmArchiveThread,
-            ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: l10n.meetingRefreshTooltip,
-            onPressed: _loadThreadAndReplies,
-          ),
-        ],
+    final List<Widget> headerActions = [
+      if (!isArchived && isAuthor)
+        IconButton(
+          icon: const Icon(Icons.edit_outlined),
+          tooltip: l10n.discussionEditTooltip,
+          onPressed: _showEditThreadDialog,
+        ),
+      if (!isArchived && (isAuthor || isStaff))
+        IconButton(
+          icon: const Icon(Icons.archive_outlined),
+          tooltip: l10n.discussionArchiveTooltip,
+          onPressed: _confirmArchiveThread,
+        ),
+      IconButton(
+        icon: const Icon(Icons.refresh_rounded),
+        tooltip: l10n.meetingRefreshTooltip,
+        onPressed: _loadThreadAndReplies,
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _loadThreadAndReplies,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  // Thread Header Card
-                  Card(
-                    elevation: 1,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(color: context.borderColor),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              CircleAvatar(
-                                radius: 18,
-                                backgroundColor: AppTheme.primary.withAlpha(25),
-                                child: const Icon(Icons.person_rounded, color: AppTheme.primary, size: 20),
+    ];
+
+    final threadBody = Column(
+      children: [
+        if (isDesktop)
+          DesktopSubpageHeader(
+            title: l10n.discussionDetailTitle,
+            badgeLabel: isArchived
+                ? l10n.discussionStatusArchivedTag
+                : l10n.discussionStatusActiveTag,
+            badgeColor: statusBadgeColor,
+            subtitle: thread.authorDisplayName,
+            actions: headerActions,
+          ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _loadThreadAndReplies,
+            child: ListView(
+              padding: isDesktop
+                  ? const EdgeInsets.fromLTRB(28, 12, 28, 24)
+                  : const EdgeInsets.all(16),
+              children: [
+                // Thread Header Card
+                Card(
+                  elevation: isDesktop ? 0 : 1,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: context.borderColor),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.all(isDesktop ? 22 : 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CircleAvatar(
+                              radius: 18,
+                              backgroundColor: context.primaryAccent.withAlpha(
+                                context.isDarkMode ? 34 : 22,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      thread.authorDisplayName,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                    ),
-                                    Text(
-                                      isArchived ? l10n.discussionStatusArchivedTag : l10n.discussionStatusActiveTag,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: isArchived ? AppTheme.warning : AppTheme.success,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              child: Icon(
+                                Icons.person_rounded,
+                                color: context.primaryAccent,
+                                size: 20,
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            thread.title,
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            thread.body,
-                            style: TextStyle(fontSize: 14, height: 1.5, color: context.textPrimaryColor),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    thread.authorDisplayName,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                  Text(
+                                    isArchived ? l10n.discussionStatusArchivedTag : l10n.discussionStatusActiveTag,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: statusBadgeColor,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          thread.title,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                              ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          thread.body,
+                          style: TextStyle(fontSize: 14, height: 1.5, color: context.textPrimaryColor),
+                        ),
+                      ],
                     ),
                   ),
+                ),
 
                   const SizedBox(height: 20),
                   Row(
@@ -591,16 +610,16 @@ class _ThreadDetailScreenState extends State<ThreadDetailScreen> {
                                 icon: Icon(
                                   isExpanded ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded,
                                   size: 20,
-                                  color: AppTheme.primary,
+                                  color: context.primaryAccent,
                                 ),
                                 label: Text(
                                   isExpanded
                                       ? l10n.discussionHideReplies
                                       : l10n.discussionShowReplies(children.length),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.primary,
+                                    color: context.primaryAccent,
                                   ),
                                 ),
                               ),
@@ -652,14 +671,15 @@ class _ThreadDetailScreenState extends State<ThreadDetailScreen> {
           // Reply Target Banner (Twitter/X Context)
           if (!isArchived && _replyingTo != null)
             Container(
+              margin: isDesktop ? const EdgeInsets.symmetric(horizontal: 28) : EdgeInsets.zero,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: AppTheme.primary.withAlpha(15),
-                border: Border(top: BorderSide(color: AppTheme.primary.withAlpha(40))),
+                color: context.primaryAccent.withAlpha(context.isDarkMode ? 28 : 15),
+                border: Border(top: BorderSide(color: context.primaryAccent.withAlpha(45))),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.reply_rounded, size: 16, color: AppTheme.primary),
+                  Icon(Icons.reply_rounded, size: 16, color: context.primaryAccent),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -667,7 +687,7 @@ class _ThreadDetailScreenState extends State<ThreadDetailScreen> {
                         _replyingTo!.authorDisplayName,
                         _replyingTo!.body.length > 30 ? '${_replyingTo!.body.substring(0, 30)}...' : _replyingTo!.body,
                       ),
-                      style: const TextStyle(fontSize: 12, color: AppTheme.primary, fontWeight: FontWeight.w500),
+                      style: TextStyle(fontSize: 12, color: context.primaryAccent, fontWeight: FontWeight.w500),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -691,10 +711,14 @@ class _ThreadDetailScreenState extends State<ThreadDetailScreen> {
 
           // Bottom Reply Composer
           Container(
+            margin: isDesktop ? const EdgeInsets.fromLTRB(28, 0, 28, 20) : EdgeInsets.zero,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: context.surfaceColor,
-              border: Border(top: BorderSide(color: context.borderColor.withAlpha(120))),
+              borderRadius: isDesktop ? BorderRadius.circular(16) : null,
+              border: isDesktop
+                  ? Border.all(color: context.borderColor, width: 1)
+                  : Border(top: BorderSide(color: context.borderColor.withAlpha(120))),
             ),
             child: SafeArea(
               child: isArchived
@@ -747,7 +771,21 @@ class _ThreadDetailScreenState extends State<ThreadDetailScreen> {
             ),
           ),
         ],
-      ),
+      );
+
+    return Scaffold(
+      backgroundColor: isDesktop ? context.backgroundColor : null,
+      appBar: isDesktop
+          ? null
+          : AppBar(
+              title: Text(l10n.discussionDetailTitle),
+              actions: headerActions,
+            ),
+      body: isDesktop
+          ? ResponsiveContainer.content(
+              child: threadBody,
+            )
+          : threadBody,
     );
   }
 }

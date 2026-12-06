@@ -17,6 +17,8 @@ import '../../services/cloudinary_upload_service.dart';
 import '../class/create_assignment_dialog.dart';
 import '../common/error_view.dart';
 import '../common/loading_indicator.dart';
+import '../widgets/desktop_subpage_header.dart';
+import '../widgets/responsive_container.dart';
 import 'grade_submission_dialog.dart';
 import 'submit_assignment_dialog.dart';
 
@@ -351,70 +353,58 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
     final authProvider = context.watch<AuthProvider>();
     final isStaff = RoleGuard.isStaff(authProvider.appUser);
     final isPastDeadline = DateTime.now().isAfter(assignment.deadline);
-    final deadlineLocked = isPastDeadline && !assignment.allowLateSubmission;
+    final isDeadlineLocked = isPastDeadline && !assignment.allowLateSubmission;
     final isNoGroupInGroupAssignment = !isStaff && assignment.isGroupAssignment && (_myMemberDoc?.groupId == null || _myMemberDoc!.groupId!.isEmpty);
+    final isDesktop = ResponsiveContainer.isDesktop(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(assignment.title),
-        actions: [
-          if (isStaff)
-            IconButton(
-              icon: const Icon(Icons.edit_note_rounded),
-              tooltip: 'Edit Tugas',
-              onPressed: _showEditAssignmentDialog,
-            ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: l10n.meetingRefreshTooltip,
-            onPressed: () => _loadData(isSoftRefresh: true),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadData,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // Header Card
-            _buildHeaderCard(assignment, isPastDeadline),
-            const SizedBox(height: 16),
+    final listBody = RefreshIndicator(
+      onRefresh: _loadData,
+      child: ListView(
+        padding: isDesktop
+            ? const EdgeInsets.fromLTRB(28, 12, 28, 32)
+            : const EdgeInsets.all(16),
+        children: [
+          // Header Card
+          _buildHeaderCard(assignment, isPastDeadline),
+          const SizedBox(height: 16),
 
-            // Petunjuk Pengerjaan
-            if (assignment.instructions.isNotEmpty) ...[
-              Text(l10n.assignmentInstructionsLabel, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Card(
-                elevation: 0.5,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: context.borderColor)),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Text(assignment.instructions, style: TextStyle(fontSize: 13, height: 1.4, color: context.textPrimaryColor)),
-                ),
+          // Petunjuk Pengerjaan
+          if (assignment.instructions.isNotEmpty) ...[
+            Text(l10n.assignmentInstructionsLabel, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Card(
+              elevation: isDesktop ? 0 : 0.5,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(isDesktop ? 16 : 12),
+                side: BorderSide(color: context.borderColor),
               ),
-              const SizedBox(height: 16),
-            ],
+              child: Padding(
+                padding: EdgeInsets.all(isDesktop ? 18 : 14),
+                child: Text(assignment.instructions, style: TextStyle(fontSize: 13.5, height: 1.5, color: context.textPrimaryColor)),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
 
-            // Lampiran Berkas Petunjuk dari Dosen
-            if (assignment.attachmentUrl != null && assignment.attachmentUrl!.isNotEmpty) ...[
-              Text(l10n.assignmentInstructionAttachment, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Card(
-                elevation: 0.5,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: context.borderColor),
-                ),
-                child: ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primary.withAlpha(20),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.attach_file_rounded, color: AppTheme.primary, size: 22),
+          // Lampiran Berkas Petunjuk dari Dosen
+          if (assignment.attachmentUrl != null && assignment.attachmentUrl!.isNotEmpty) ...[
+            Text(l10n.assignmentInstructionAttachment, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Card(
+              elevation: isDesktop ? 0 : 0.5,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(isDesktop ? 16 : 12),
+                side: BorderSide(color: context.borderColor),
+              ),
+              child: ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: context.primaryAccent.withAlpha(context.isDarkMode ? 32 : 20),
+                    borderRadius: BorderRadius.circular(8),
                   ),
+                  child: Icon(Icons.attach_file_rounded, color: context.primaryAccent, size: 22),
+                ),
                   title: Text(
                     assignment.attachmentFileName ?? 'Berkas_Petunjuk.pdf',
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
@@ -463,7 +453,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
                     ],
                   ),
                 )
-              else if (deadlineLocked && _mySubmission == null)
+              else if (isDeadlineLocked && _mySubmission == null)
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -521,7 +511,65 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
             ],
           ],
         ),
+      );
+
+    final List<Widget> headerActions = [
+      if (isStaff)
+        isDesktop
+            ? OutlinedButton.icon(
+                onPressed: _showEditAssignmentDialog,
+                icon: const Icon(Icons.edit_note_rounded, size: 17),
+                label: const Text('Edit Tugas'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: context.textPrimaryColor,
+                  side: BorderSide(color: context.borderColor),
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              )
+            : IconButton(
+                icon: const Icon(Icons.edit_note_rounded),
+                tooltip: 'Edit Tugas',
+                onPressed: _showEditAssignmentDialog,
+              ),
+      IconButton(
+        icon: const Icon(Icons.refresh_rounded),
+        tooltip: l10n.meetingRefreshTooltip,
+        onPressed: () => _loadData(isSoftRefresh: true),
       ),
+      if (!isDesktop) const SizedBox(width: 8),
+    ];
+
+    return Scaffold(
+      backgroundColor: isDesktop ? context.backgroundColor : null,
+      appBar: isDesktop
+          ? null
+          : AppBar(
+              title: Text(assignment.title),
+              actions: headerActions,
+            ),
+      body: isDesktop
+          ? ResponsiveContainer.content(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DesktopSubpageHeader(
+                    title: assignment.title,
+                    badgeLabel: assignment.isGroupAssignment
+                        ? l10n.assignmentGroupBadge
+                        : l10n.assignmentIndividualBadge,
+                    badgeColor: assignment.isGroupAssignment
+                        ? context.secondaryAccent
+                        : context.primaryAccent,
+                    subtitle: l10n.assignmentDetailTitle,
+                    actions: headerActions,
+                  ),
+                  Expanded(child: listBody),
+                ],
+              ),
+            )
+          : listBody,
     );
   }
 
@@ -542,7 +590,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: (assignment.isGroupAssignment ? AppTheme.secondary : AppTheme.primary).withAlpha(20),
+                    color: (assignment.isGroupAssignment ? context.secondaryAccent : context.primaryAccent).withAlpha(context.isDarkMode ? 32 : 20),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -550,7 +598,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: assignment.isGroupAssignment ? AppTheme.secondary : AppTheme.primary,
+                      color: assignment.isGroupAssignment ? context.secondaryAccent : context.primaryAccent,
                     ),
                   ),
                 ),
@@ -559,12 +607,12 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: AppTheme.error.withAlpha(20),
+                      color: context.errorAccent.withAlpha(context.isDarkMode ? 32 : 20),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       l10n.assignmentStatusLate.toUpperCase(),
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.error),
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.errorAccent),
                     ),
                   ),
               ],

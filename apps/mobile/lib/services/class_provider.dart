@@ -1,3 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/classroom.dart';
@@ -56,6 +58,16 @@ class ClassProvider extends ChangeNotifier {
 
   /// Memuat daftar kelas dan memulihkan kelas yang sebelumnya dipilih
   Future<void> loadClasses() async {
+    if (Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser == null) {
+      _ownedClasses = [];
+      _joinedClasses = [];
+      _selectedClassId = null;
+      _isLoading = false;
+      _errorMessage = null;
+      notifyListeners();
+      return;
+    }
+
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();

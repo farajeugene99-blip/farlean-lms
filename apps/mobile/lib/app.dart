@@ -4,8 +4,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
 import 'core/config/app_constants.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/app_scroll_behavior.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'routing/app_router.dart';
 import 'services/auth_provider.dart';
@@ -60,24 +62,26 @@ class _FarleanAppState extends State<FarleanApp> {
         ChangeNotifierProvider<ThemeProvider>.value(value: _themeProvider),
       ],
       child: Consumer2<LocaleProvider, ThemeProvider>(
-        builder: (context, localeProvider, themeProvider, _) => MaterialApp.router(
-          title: AppConstants.appName,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: themeProvider.themeMode,
-          routerConfig: _router,
-          locale: DevicePreview.locale(context) ?? localeProvider.locale,
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-            FlutterQuillLocalizations.delegate,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          builder: DevicePreview.appBuilder,
-        ),
+        builder: (context, localeProvider, themeProvider, _) =>
+            MaterialApp.router(
+              title: AppConstants.appName,
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              themeMode: themeProvider.themeMode,
+              scrollBehavior: AppScrollBehavior(),
+              routerConfig: _router,
+              locale: DevicePreview.locale(context) ?? localeProvider.locale,
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+                FlutterQuillLocalizations.delegate,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: DevicePreview.appBuilder,
+            ),
       ),
     );
   }

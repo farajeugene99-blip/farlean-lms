@@ -71,7 +71,7 @@
   "authErrInvalidEmail": "Invalid email address format.",
   "authErrWeakPassword": "Password is too weak. Use at least 6 characters.",
   "authErrTooManyRequests": "Too many failed attempts. Please wait a moment.",
-  "authErrNetworkFailed": "Connection to Firebase failed. Make sure your network or Firebase Emulator is running and reachable.",
+  "authErrNetworkFailed": "Connection to the server failed. Please check your internet connection and try again.",
   "authErrRequiresRecentLogin": "Your session has expired. Please sign out and sign in again before changing your password.",
   "authErrUserDisabled": "This account has been disabled by an administrator.",
   "authErrUnknown": "An authentication error occurred. Please try again.",

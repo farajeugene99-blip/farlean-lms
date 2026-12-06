@@ -222,7 +222,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authErrNetworkFailed =>
-      'Connection to Firebase failed. Make sure your network or Firebase Emulator is running and reachable.';
+      'Connection to the server failed. Please check your internet connection and try again.';
 
   @override
   String get authErrRequiresRecentLogin =>

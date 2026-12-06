@@ -412,6 +412,9 @@ class AuthService {
         case 'too-many-requests':
           return 'Terlalu banyak percobaan gagal. Silakan tunggu beberapa saat lagi.';
         case 'network-request-failed':
+          if (kReleaseMode || kIsWeb) {
+            return 'Koneksi ke server autentikasi gagal. Periksa koneksi internet Anda lalu coba lagi.';
+          }
           return 'Koneksi ke emulator/server Firebase gagal. Pastikan Firebase Emulator aktif dan dapat dijangkau dari perangkat Anda.';
         case 'requires-recent-login':
           return 'Sesi Anda telah kedaluwarsa. Harap keluar dan masuk kembali sebelum mengubah kata sandi.';

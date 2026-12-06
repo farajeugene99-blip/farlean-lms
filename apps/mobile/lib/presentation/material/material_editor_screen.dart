@@ -1,7 +1,9 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/content_status.dart';
@@ -13,6 +15,9 @@ import '../../services/cloudinary_upload_service.dart';
 import '../common/error_view.dart';
 import '../common/loading_indicator.dart';
 import '../meeting/meeting_status_localization.dart';
+import '../widgets/app_liquid_glass.dart';
+import '../widgets/desktop_subpage_header.dart';
+import '../widgets/responsive_container.dart';
 
 class MaterialEditorScreen extends StatefulWidget {
   final String? materiId;
@@ -96,15 +101,20 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   void initState() {
     super.initState();
     _materialRepository = widget.materialRepository ?? MaterialRepository();
-    _uploadService = widget.cloudinaryUploadService ?? CloudinaryUploadService();
+    _uploadService =
+        widget.cloudinaryUploadService ?? CloudinaryUploadService();
 
     final initial = widget.initialMaterial;
     _existingMaterial = initial;
     _attachments = List<String>.from(initial?.attachments ?? []);
     _titleController = TextEditingController(text: initial?.title ?? '');
-    _instructionsController = TextEditingController(text: initial?.plainTextInstructions ?? '');
+    _instructionsController = TextEditingController(
+      text: initial?.plainTextInstructions ?? '',
+    );
     _fileSize = initial?.fileSize ?? initial?.resolvedFileSize;
-    _fileName = initial?.fileName ?? (initial != null ? initial.resolvedFileName : null);
+    _fileName =
+        initial?.fileName ??
+        (initial?.resolvedFileName);
     _mimeType = initial?.mimeType;
     _publicId = initial?.publicId;
 
@@ -126,7 +136,8 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     _attachDirtyListeners();
 
     // Deep-link / Reload recovery guard: Ambil data lama agar tidak tertimpa kosong
-    final isExisting = widget.materiId != null &&
+    final isExisting =
+        widget.materiId != null &&
         widget.materiId!.isNotEmpty &&
         widget.materiId != 'new';
 
@@ -212,109 +223,145 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     bool isUploadingImage = false;
     String? uploadError;
 
-    final inserted = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(l10n.materialInsertImageTitle),
-          content: SizedBox(
-            width: 440,
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.materialInsertImageSecurityNote,
-                    style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+    final inserted =
+        await showDialog<bool>(
+          context: context,
+          builder: (ctx) => StatefulBuilder(
+            builder: (ctx, setDialogState) => AlertDialog(
+              title: Text(l10n.materialInsertImageTitle),
+              content: SizedBox(
+                width: 440,
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.materialInsertImageSecurityNote,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        icon: isUploadingImage
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.photo_library_outlined,
+                                size: 18,
+                              ),
+                        label: Text(l10n.materialPickImageDevice),
+                        onPressed: isUploadingImage
+                            ? null
+                            : () async {
+                                try {
+                                  final file = await _uploadService
+                                      .pickImageFile();
+                                  if (file == null) return;
+                                  setDialogState(() {
+                                    isUploadingImage = true;
+                                    uploadError = null;
+                                  });
+                                  final effectiveClassId =
+                                      widget.classId.isNotEmpty
+                                      ? widget.classId
+                                      : (_existingMaterial
+                                                    ?.classId
+                                                    .isNotEmpty ==
+                                                true
+                                            ? _existingMaterial!.classId
+                                            : null);
+                                  final result = await _uploadService
+                                      .uploadFile(
+                                        file: file,
+                                        folderType: 'images',
+                                        classId: effectiveClassId,
+                                      );
+                                  urlController.text = result.secureUrl;
+                                  setDialogState(
+                                    () => isUploadingImage = false,
+                                  );
+                                } catch (e) {
+                                  setDialogState(() {
+                                    isUploadingImage = false;
+                                    uploadError = e.toString().replaceFirst(
+                                      'Exception: ',
+                                      '',
+                                    );
+                                  });
+                                }
+                              },
+                      ),
+                      if (uploadError != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          uploadError!,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppTheme.error,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: urlController,
+                        autofocus: false,
+                        decoration: InputDecoration(
+                          labelText: l10n.materialImageUrlLabel,
+                          prefixIcon: const Icon(
+                            Icons.image_outlined,
+                            size: 20,
+                          ),
+                        ),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return l10n.materialImageUrlRequired;
+                          }
+                          final trimmed = v.trim().toLowerCase();
+                          if (trimmed.startsWith('data:image')) {
+                            return l10n.materialImageBase64Forbidden;
+                          }
+                          if (!trimmed.startsWith('https://')) {
+                            return l10n.materialImageUrlInvalid;
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    icon: isUploadingImage
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.photo_library_outlined, size: 18),
-                    label: Text(l10n.materialPickImageDevice),
-                    onPressed: isUploadingImage
-                        ? null
-                        : () async {
-                            try {
-                              final file = await _uploadService.pickImageFile();
-                              if (file == null) return;
-                              setDialogState(() {
-                                isUploadingImage = true;
-                                uploadError = null;
-                              });
-                              final effectiveClassId = widget.classId.isNotEmpty
-                                  ? widget.classId
-                                  : (_existingMaterial?.classId.isNotEmpty == true ? _existingMaterial!.classId : null);
-                              final result = await _uploadService.uploadFile(
-                                file: file,
-                                folderType: 'images',
-                                classId: effectiveClassId,
-                              );
-                              urlController.text = result.secureUrl;
-                              setDialogState(() => isUploadingImage = false);
-                            } catch (e) {
-                              setDialogState(() {
-                                isUploadingImage = false;
-                                uploadError = e.toString().replaceFirst('Exception: ', '');
-                              });
-                            }
-                          },
-                  ),
-                  if (uploadError != null) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      uploadError!,
-                      style: const TextStyle(fontSize: 11, color: AppTheme.error),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: urlController,
-                    autofocus: false,
-                    decoration: InputDecoration(
-                      labelText: l10n.materialImageUrlLabel,
-                      prefixIcon: const Icon(Icons.image_outlined, size: 20),
-                    ),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return l10n.materialImageUrlRequired;
-                      final trimmed = v.trim().toLowerCase();
-                      if (trimmed.startsWith('data:image')) {
-                        return l10n.materialImageBase64Forbidden;
-                      }
-                      if (!trimmed.startsWith('https://')) {
-                        return l10n.materialImageUrlInvalid;
-                      }
-                      return null;
-                    },
-                  ),
-                ],
+                ),
               ),
+              actions: [
+                TextButton(
+                  onPressed: isUploadingImage
+                      ? null
+                      : () => Navigator.pop(ctx, false),
+                  child: Text(l10n.btnCancel),
+                ),
+                ElevatedButton(
+                  onPressed: isUploadingImage
+                      ? null
+                      : () {
+                          if (formKey.currentState!.validate()) {
+                            Navigator.pop(ctx, true);
+                          }
+                        },
+                  child: Text(l10n.materialInsertBtn),
+                ),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: isUploadingImage ? null : () => Navigator.pop(ctx, false),
-              child: Text(l10n.btnCancel),
-            ),
-            ElevatedButton(
-              onPressed: isUploadingImage
-                  ? null
-                  : () {
-                      if (formKey.currentState!.validate()) {
-                        Navigator.pop(ctx, true);
-                      }
-                    },
-              child: Text(l10n.materialInsertBtn),
-            ),
-          ],
-        ),
-      ),
-    ).whenComplete(() {
-      urlController.dispose();
-    });
+        ).whenComplete(() {
+          urlController.dispose();
+        });
 
     if (inserted == true) {
       final index = _quillController.selection.baseOffset;
@@ -336,7 +383,9 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       setState(() => _isUploadingFile = true);
       final effectiveClassId = widget.classId.isNotEmpty
           ? widget.classId
-          : (_existingMaterial?.classId.isNotEmpty == true ? _existingMaterial!.classId : null);
+          : (_existingMaterial?.classId.isNotEmpty == true
+                ? _existingMaterial!.classId
+                : null);
 
       final result = await _uploadService.uploadFile(
         file: file,
@@ -382,7 +431,9 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       setState(() => _isUploadingFile = true);
       final effectiveClassId = widget.classId.isNotEmpty
           ? widget.classId
-          : (_existingMaterial?.classId.isNotEmpty == true ? _existingMaterial!.classId : null);
+          : (_existingMaterial?.classId.isNotEmpty == true
+                ? _existingMaterial!.classId
+                : null);
 
       final result = await _uploadService.uploadFile(
         file: file,
@@ -466,7 +517,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.materialTemplateFailed(e.toString())), backgroundColor: AppTheme.error),
+        SnackBar(
+          content: Text(l10n.materialTemplateFailed(e.toString())),
+          backgroundColor: AppTheme.error,
+        ),
       );
     }
   }
@@ -479,7 +533,11 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     if (_effectiveType == 'document') {
       final instructions = _instructionsController.text.trim();
       final hasFile = _attachments.isNotEmpty;
-      final displayFileName = _fileName ?? (hasFile ? l10n.materialDocumentAttached : l10n.materialNoFileAttached);
+      final displayFileName =
+          _fileName ??
+          (hasFile
+              ? l10n.materialDocumentAttached
+              : l10n.materialNoFileAttached);
       final sizeStr = (_fileSize != null && _fileSize! > 0)
           ? CloudinaryUploadService.formatFileSize(_fileSize!)
           : null;
@@ -498,12 +556,18 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                   if (instructions.isNotEmpty) ...[
                     Text(
                       l10n.materialDocumentInstructionsTitle,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       instructions,
-                      style: TextStyle(fontSize: 13, color: context.textSecondaryColor),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: context.textSecondaryColor,
+                      ),
                     ),
                     const Divider(height: 24),
                   ],
@@ -516,7 +580,11 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.picture_as_pdf_outlined, color: AppTheme.secondary, size: 28),
+                        const Icon(
+                          Icons.picture_as_pdf_outlined,
+                          color: AppTheme.secondary,
+                          size: 28,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -524,7 +592,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                             children: [
                               Text(
                                 displayFileName,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -532,7 +603,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   sizeStr,
-                                  style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: context.textSecondaryColor,
+                                  ),
                                 ),
                               ],
                             ],
@@ -562,7 +636,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       previewOps = _quillController.document.toDelta().toJson() as List;
     } catch (_) {
       previewOps = [
-        {'insert': 'Konten belum dapat dipratinjau.\n'}
+        {'insert': 'Konten belum dapat dipratinjau.\n'},
       ];
     }
     final previewDoc = Document.fromJson(previewOps);
@@ -638,7 +712,11 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     if (title.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_effectiveType == 'document' ? l10n.materialDocumentTitleRequired : l10n.materialTitleRequired),
+          content: Text(
+            _effectiveType == 'document'
+                ? l10n.materialDocumentTitleRequired
+                : l10n.materialTitleRequired,
+          ),
           backgroundColor: AppTheme.error,
         ),
       );
@@ -658,7 +736,13 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
         return;
       }
       final instructions = _instructionsController.text.trim();
-      deltaJson = instructions.isNotEmpty ? [{'insert': '$instructions\n'}] : [{'insert': '\n'}];
+      deltaJson = instructions.isNotEmpty
+          ? [
+              {'insert': '$instructions\n'},
+            ]
+          : [
+              {'insert': '\n'},
+            ];
     } else {
       deltaJson = _quillController.document.toDelta().toJson();
     }
@@ -667,7 +751,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     final sanitizationError = DeltaSanitizer.validate(deltaJson);
     if (sanitizationError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(sanitizationError), backgroundColor: AppTheme.error),
+        SnackBar(
+          content: Text(sanitizationError),
+          backgroundColor: AppTheme.error,
+        ),
       );
       return;
     }
@@ -685,10 +772,18 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
           content: deltaJson,
           attachments: _attachments,
           type: _effectiveType,
-          fileSize: _effectiveType == 'document' ? _fileSize : _existingMaterial!.fileSize,
-          fileName: _effectiveType == 'document' ? _fileName : _existingMaterial!.fileName,
-          mimeType: _effectiveType == 'document' ? _mimeType : _existingMaterial!.mimeType,
-          publicId: _effectiveType == 'document' ? _publicId : _existingMaterial!.publicId,
+          fileSize: _effectiveType == 'document'
+              ? _fileSize
+              : _existingMaterial!.fileSize,
+          fileName: _effectiveType == 'document'
+              ? _fileName
+              : _existingMaterial!.fileName,
+          mimeType: _effectiveType == 'document'
+              ? _mimeType
+              : _existingMaterial!.mimeType,
+          publicId: _effectiveType == 'document'
+              ? _publicId
+              : _existingMaterial!.publicId,
           status: status,
           updatedBy: uid,
         );
@@ -696,7 +791,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
         savedId = updated.id;
       } else {
         // Buat materi baru (abaikan sentinel rute 'new' agar Firestore membuat auto-id unik aman)
-        final effectiveNewId = (widget.materiId == null || widget.materiId == 'new') ? '' : widget.materiId!;
+        final effectiveNewId =
+            (widget.materiId == null || widget.materiId == 'new')
+            ? ''
+            : widget.materiId!;
         final newMaterial = MaterialContent(
           id: effectiveNewId,
           meetingId: widget.meetingId,
@@ -733,7 +831,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       if (!mounted) return;
       setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.materialSaveFailed(e.toString())), backgroundColor: AppTheme.error),
+        SnackBar(
+          content: Text(l10n.materialSaveFailed(e.toString())),
+          backgroundColor: AppTheme.error,
+        ),
       );
     }
   }
@@ -741,11 +842,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isDesktop = ResponsiveContainer.isDesktop(context);
 
     if (_isLoadingInitial) {
-      return Scaffold(
-        body: LoadingIndicator(message: l10n.materialLoading),
-      );
+      return Scaffold(body: LoadingIndicator(message: l10n.materialLoading));
     }
 
     if (_initError != null) {
@@ -777,44 +877,374 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            _existingMaterial == null ? l10n.materialCreateTitle : l10n.materialEditTitle,
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
-          ),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.visibility_outlined, size: 20),
-              tooltip: l10n.materialPreviewTooltip,
-              onPressed: _isSaving ? null : _showStudentPreview,
-            ),
-            IconButton(
-              icon: const Icon(Icons.save_outlined, size: 20),
-              tooltip: l10n.meetingSaveDraftBtn,
-              onPressed: _isSaving ? null : () => _saveMaterial(ContentStatus.draft),
-            ),
-            ElevatedButton(
-              onPressed: _isSaving ? null : () => _saveMaterial(ContentStatus.published),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.success,
-                minimumSize: const Size(80, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+        backgroundColor: isDesktop ? context.backgroundColor : null,
+        appBar: isDesktop
+            ? null
+            : AppBar(
+                title: Text(
+                  _existingMaterial == null
+                      ? l10n.materialCreateTitle
+                      : l10n.materialEditTitle,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.visibility_outlined, size: 20),
+                    tooltip: l10n.materialPreviewTooltip,
+                    onPressed: _isSaving ? null : _showStudentPreview,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.save_outlined, size: 20),
+                    tooltip: l10n.meetingSaveDraftBtn,
+                    onPressed: _isSaving
+                        ? null
+                        : () => _saveMaterial(ContentStatus.draft),
+                  ),
+                  ElevatedButton(
+                    onPressed: _isSaving
+                        ? null
+                        : () => _saveMaterial(ContentStatus.published),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.success,
+                      minimumSize: const Size(80, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(l10n.materialPublishBtn),
+                  ),
+                  const SizedBox(width: 8),
+                ],
               ),
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : Text(l10n.materialPublishBtn),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
-        body: _effectiveType == 'document'
+        body: isDesktop
+            ? _buildDesktopMaterialWorkspace(l10n)
+            : _effectiveType == 'document'
             ? _buildDocumentEditorBody(l10n)
             : _buildArticleEditorBody(l10n),
+      ),
+    );
+  }
+
+  Widget _buildDesktopMaterialWorkspace(AppLocalizations l10n) {
+    final title = _existingMaterial == null
+        ? l10n.materialCreateTitle
+        : l10n.materialEditTitle;
+    final isDocument = _effectiveType == 'document';
+    final actions = <Widget>[
+      Tooltip(
+        message: l10n.materialPreviewTooltip,
+        child: OutlinedButton.icon(
+          onPressed: _isSaving ? null : _showStudentPreview,
+          icon: const Icon(Icons.visibility_outlined, size: 17),
+          label: const Text('Pratinjau'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          ),
+        ),
+      ),
+      OutlinedButton.icon(
+        onPressed: _isSaving ? null : () => _saveMaterial(ContentStatus.draft),
+        icon: const Icon(Icons.save_outlined, size: 17),
+        label: Text(l10n.meetingSaveDraftBtn),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        ),
+      ),
+      FilledButton(
+        onPressed: _isSaving
+            ? null
+            : () => _saveMaterial(ContentStatus.published),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppTheme.success,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+          ),
+        ),
+        child: _isSaving
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : Text(l10n.materialPublishBtn),
+      ),
+    ];
+
+    return AppAtmosphericSkyBackdrop(
+      child: ResponsiveContainer(
+        maxWidth: 980,
+        child: Column(
+          children: [
+            DesktopSubpageHeader(
+              title: title,
+              subtitle: isDocument
+                  ? l10n.materialFormatDocument
+                  : 'Rich text • Format: Delta JSON',
+              actions: actions,
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(28, 12, 28, 28),
+                child: isDocument
+                    ? _buildDesktopDocumentCard(l10n)
+                    : _buildDesktopArticleCard(l10n),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopDocumentCard(AppLocalizations l10n) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.solidContentColor,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+        border: Border.all(
+          color: context.strongBorderColor.withValues(alpha: 0.42),
+          width: 1.2,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: _buildDocumentEditorBody(l10n),
+    );
+  }
+
+  Widget _buildDesktopArticleCard(AppLocalizations l10n) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.solidContentColor,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+        border: Border.all(
+          color: context.strongBorderColor.withValues(alpha: 0.42),
+          width: 1.2,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 14),
+            child: TextField(
+              controller: _titleController,
+              enabled: !_isSaving,
+              style: TextStyle(
+                color: context.textPrimaryColor,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+              ),
+              decoration: InputDecoration(
+                labelText: l10n.materialTitleLabel,
+                prefixIcon: const Icon(Icons.title_rounded, size: 20),
+              ),
+            ),
+          ),
+          Divider(height: 1, color: context.borderColor),
+          QuillSimpleToolbar(
+            controller: _quillController,
+            config: const QuillSimpleToolbarConfig(
+              showFontFamily: false,
+              showFontSize: false,
+              showSubscript: false,
+              showSuperscript: false,
+              showSearchButton: false,
+              showInlineCode: true,
+              showCodeBlock: true,
+              multiRowsDisplay: false,
+            ),
+          ),
+          Divider(height: 1, color: context.borderColor),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _isSaving ? null : _showInsertImageDialog,
+                        icon: const Icon(
+                          Icons.add_photo_alternate_outlined,
+                          size: 16,
+                        ),
+                        label: Text(l10n.materialImageBtn),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: (_isSaving || _isUploadingFile)
+                            ? null
+                            : _pickAndAttachDocumentFile,
+                        icon: _isUploadingFile
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.attach_file_rounded, size: 16),
+                        label: Text(l10n.materialAttachFileBtn),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _isSaving ? null : _insertTemplate,
+                        icon: const Icon(
+                          Icons.dashboard_customize_outlined,
+                          size: 16,
+                        ),
+                        label: Text(l10n.materialTemplateBtn),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                AnimatedBuilder(
+                  animation: _quillController,
+                  builder: (context, _) => Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.tintedSurfaceColor,
+                      border: Border.all(color: context.borderColor),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                    ),
+                    child: Text(
+                      '${l10n.materialCharCountDeltaJson(_charCount)} · Rich text',
+                      style: TextStyle(
+                        color: context.textSecondaryColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_attachments.isNotEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: context.borderColor)),
+              ),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (int i = 0; i < _attachments.length; i++)
+                    Builder(
+                      builder: (_) {
+                        final parsed = CloudinaryUploadResult.parseEncodedUrl(
+                          _attachments[i],
+                        );
+                        final name =
+                            parsed['fileName'] as String? ??
+                            l10n.materialDefaultAttachmentName;
+                        final size = parsed['sizeBytes'] as int?;
+                        final sizeLabel = size != null && size > 0
+                            ? ' (${CloudinaryUploadService.formatFileSize(size)})'
+                            : '';
+                        return InputChip(
+                          avatar: Icon(
+                            Icons.attach_file_rounded,
+                            size: 16,
+                            color: context.primaryAccent,
+                          ),
+                          label: Text('$name$sizeLabel'),
+                          onDeleted: _isSaving
+                              ? null
+                              : () {
+                                  setState(() {
+                                    _attachments.removeAt(i);
+                                    _markDirty();
+                                  });
+                                },
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+          AnimatedBuilder(
+            animation: _quillController,
+            builder: (context, _) => _charCount == 0
+                ? Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 9,
+                    ),
+                    color: context.warningAccent.withAlpha(20),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 16,
+                          color: context.warningAccent,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.materialEmptyWarning,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: context.warningAccent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          Divider(height: 1, color: context.borderColor),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: QuillEditor(
+                controller: _quillController,
+                focusNode: _focusNode,
+                scrollController: _scrollController,
+                config: QuillEditorConfig(
+                  autoFocus: true,
+                  expands: true,
+                  padding: EdgeInsets.zero,
+                  placeholder: l10n.materialEditorPlaceholder,
+                  customStyles: DefaultStyles(
+                    paragraph: DefaultTextBlockStyle(
+                      TextStyle(color: context.textPrimaryColor, fontSize: 15),
+                      const HorizontalSpacing(0, 0),
+                      const VerticalSpacing(0, 0),
+                      const VerticalSpacing(0, 0),
+                      null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -822,7 +1252,8 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   /// Tampilan Form Editor Dokumen (Form ringkas: Judul, Catatan, & File Dropzone)
   Widget _buildDocumentEditorBody(AppLocalizations l10n) {
     final hasFile = _attachments.isNotEmpty;
-    final displayFileName = _fileName ?? (hasFile ? l10n.materialDocumentAttached : '');
+    final displayFileName =
+        _fileName ?? (hasFile ? l10n.materialDocumentAttached : '');
     final displaySize = (_fileSize != null && _fileSize! > 0)
         ? CloudinaryUploadService.formatFileSize(_fileSize!)
         : null;
@@ -893,7 +1324,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                   const SizedBox(height: 14),
                   Text(
                     l10n.materialDocumentUploading,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
                 ],
               ),
@@ -906,7 +1340,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                 onTap: _isSaving ? null : _pickDocumentForDocumentType,
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 36,
+                    horizontal: 20,
+                  ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
@@ -932,13 +1369,19 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                       const SizedBox(height: 12),
                       Text(
                         l10n.materialDocumentUploadAreaTitle,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         l10n.materialDocumentUploadAreaSubtitle,
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.textSecondaryColor,
+                        ),
                       ),
                     ],
                   ),
@@ -975,7 +1418,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                           children: [
                             Text(
                               displayFileName,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -983,7 +1429,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                               const SizedBox(height: 2),
                               Text(
                                 displaySize,
-                                style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: context.textSecondaryColor,
+                                ),
                               ),
                             ],
                           ],
@@ -997,15 +1446,24 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                     children: [
                       TextButton.icon(
                         onPressed: _isSaving ? null : _removeDocumentFile,
-                        icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppTheme.error),
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 16,
+                          color: AppTheme.error,
+                        ),
                         label: Text(
                           l10n.materialDocumentRemoveFile,
-                          style: const TextStyle(fontSize: 12, color: AppTheme.error),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.error,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       OutlinedButton.icon(
-                        onPressed: _isSaving ? null : _pickDocumentForDocumentType,
+                        onPressed: _isSaving
+                            ? null
+                            : _pickDocumentForDocumentType,
                         icon: const Icon(Icons.sync_rounded, size: 16),
                         label: Text(
                           l10n.materialDocumentUploadChange,
@@ -1064,30 +1522,60 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
               children: [
                 OutlinedButton.icon(
                   onPressed: _isSaving ? null : _showInsertImageDialog,
-                  icon: const Icon(Icons.add_photo_alternate_outlined, size: 16),
-                  label: Text(l10n.materialImageBtn, style: const TextStyle(fontSize: 12)),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(80, 32)),
+                  icon: const Icon(
+                    Icons.add_photo_alternate_outlined,
+                    size: 16,
+                  ),
+                  label: Text(
+                    l10n.materialImageBtn,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(80, 32),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
-                  onPressed: (_isSaving || _isUploadingFile) ? null : _pickAndAttachDocumentFile,
+                  onPressed: (_isSaving || _isUploadingFile)
+                      ? null
+                      : _pickAndAttachDocumentFile,
                   icon: _isUploadingFile
-                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Icon(Icons.attach_file_rounded, size: 16),
-                  label: Text(l10n.materialAttachFileBtn, style: const TextStyle(fontSize: 12)),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(80, 32)),
+                  label: Text(
+                    l10n.materialAttachFileBtn,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(80, 32),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
                   onPressed: _isSaving ? null : _insertTemplate,
-                  icon: const Icon(Icons.dashboard_customize_outlined, size: 16),
-                  label: Text(l10n.materialTemplateBtn, style: const TextStyle(fontSize: 12)),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(80, 32)),
+                  icon: const Icon(
+                    Icons.dashboard_customize_outlined,
+                    size: 16,
+                  ),
+                  label: Text(
+                    l10n.materialTemplateBtn,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(80, 32),
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Text(
                   l10n.materialCharCountDeltaJson(_charCount),
-                  style: TextStyle(fontSize: 11, color: context.textSecondaryColor),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: context.textSecondaryColor,
+                  ),
                 ),
               ],
             ),
@@ -1106,30 +1594,43 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
               child: Row(
                 children: [
                   for (int i = 0; i < _attachments.length; i++) ...[
-                    Builder(builder: (ctx) {
-                      final parsed = CloudinaryUploadResult.parseEncodedUrl(_attachments[i]);
-                      final name = parsed['fileName'] as String? ?? l10n.materialDefaultAttachmentName;
-                      final size = parsed['sizeBytes'] as int?;
-                      final sizeStr = (size != null && size > 0)
-                          ? ' (${CloudinaryUploadService.formatFileSize(size)})'
-                          : '';
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: InputChip(
-                          avatar: const Icon(Icons.attach_file_rounded, size: 16, color: AppTheme.primary),
-                          label: Text('$name$sizeStr', style: const TextStyle(fontSize: 11)),
-                          onDeleted: _isSaving
-                              ? null
-                              : () {
-                                  setState(() {
-                                    _attachments.removeAt(i);
-                                    _markDirty();
-                                  });
-                                },
-                          deleteIconColor: AppTheme.error,
-                        ),
-                      );
-                    }),
+                    Builder(
+                      builder: (ctx) {
+                        final parsed = CloudinaryUploadResult.parseEncodedUrl(
+                          _attachments[i],
+                        );
+                        final name =
+                            parsed['fileName'] as String? ??
+                            l10n.materialDefaultAttachmentName;
+                        final size = parsed['sizeBytes'] as int?;
+                        final sizeStr = (size != null && size > 0)
+                            ? ' (${CloudinaryUploadService.formatFileSize(size)})'
+                            : '';
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: InputChip(
+                            avatar: const Icon(
+                              Icons.attach_file_rounded,
+                              size: 16,
+                              color: AppTheme.primary,
+                            ),
+                            label: Text(
+                              '$name$sizeStr',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            onDeleted: _isSaving
+                                ? null
+                                : () {
+                                    setState(() {
+                                      _attachments.removeAt(i);
+                                      _markDirty();
+                                    });
+                                  },
+                            deleteIconColor: AppTheme.error,
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 ],
               ),
@@ -1144,12 +1645,19 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
             color: AppTheme.warning.withAlpha(20),
             child: Row(
               children: [
-                const Icon(Icons.info_outline_rounded, size: 16, color: AppTheme.warning),
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: AppTheme.warning,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     l10n.materialEmptyWarning,
-                    style: const TextStyle(fontSize: 12, color: AppTheme.warning),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.warning,
+                    ),
                   ),
                 ),
               ],
@@ -1171,10 +1679,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                 placeholder: l10n.materialEditorPlaceholder,
                 customStyles: DefaultStyles(
                   paragraph: DefaultTextBlockStyle(
-                    TextStyle(
-                      color: context.textPrimaryColor,
-                      fontSize: 15,
-                    ),
+                    TextStyle(color: context.textPrimaryColor, fontSize: 15),
                     const HorizontalSpacing(0, 0),
                     const VerticalSpacing(0, 0),
                     const VerticalSpacing(0, 0),

@@ -8,13 +8,16 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../services/auth_provider.dart';
 import '../../../services/class_provider.dart';
 import '../../../services/dashboard_stats_service.dart';
+import '../../widgets/responsive_container.dart';
 
 class UpcomingDeadlineCard extends StatefulWidget {
   final DashboardStatsService? statsService;
+  final EdgeInsetsGeometry? margin;
 
   const UpcomingDeadlineCard({
     super.key,
     this.statsService,
+    this.margin,
   });
 
   @override
@@ -155,7 +158,7 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
 
     if (_isLoading) {
       return Card(
-        margin: const EdgeInsets.only(bottom: 16),
+        margin: widget.margin ?? const EdgeInsets.only(bottom: 16),
         child: const Padding(
           padding: EdgeInsets.all(20),
           child: Center(
@@ -170,8 +173,62 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
     }
 
     if (_deadlines.isEmpty) {
+      final isDesktop = ResponsiveContainer.isDesktop(context);
+      if (isDesktop) {
+        final isDark = context.isDarkMode;
+        return Container(
+          margin: widget.margin ?? const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: context.surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: context.borderColor, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withAlpha(isDark ? 45 : 10),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.success.withAlpha(22),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.check_circle_outline_rounded,
+                  color: AppTheme.success,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.dashboardDeadlinesEmptyTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      l10n.dashboardDeadlinesEmptyDesc,
+                      style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
       return Card(
-        margin: const EdgeInsets.only(bottom: 16),
+        margin: widget.margin ?? const EdgeInsets.only(bottom: 16),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -211,8 +268,16 @@ class _UpcomingDeadlineCardState extends State<UpcomingDeadlineCard> {
       );
     }
 
+    final isDesktop = ResponsiveContainer.isDesktop(context);
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: widget.margin ?? const EdgeInsets.only(bottom: 16),
+      elevation: isDesktop ? 0 : null,
+      shape: isDesktop
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: context.borderColor, width: 1),
+            )
+          : null,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

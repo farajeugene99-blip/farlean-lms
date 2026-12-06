@@ -7,6 +7,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../services/class_provider.dart';
 import '../../common/skeleton_box.dart';
 import '../../common/taptic_card.dart';
+import '../../widgets/responsive_container.dart';
 
 class HighlightFeaturesGrid extends StatelessWidget {
   const HighlightFeaturesGrid({super.key});
@@ -65,13 +66,13 @@ class HighlightFeaturesGrid extends StatelessWidget {
         title: l10n.highlightFeaturePretestTitle,
         subtitle: l10n.highlightFeaturePretestSubtitle,
         icon: Icons.quiz_outlined,
-        color: AppTheme.secondary,
+        color: context.secondaryAccent,
       ),
       _FeatureItem(
         title: l10n.highlightFeatureMaterialsTitle,
         subtitle: l10n.highlightFeatureMaterialsSubtitle,
         icon: Icons.menu_book_rounded,
-        color: AppTheme.primary,
+        color: context.primaryAccent,
       ),
       _FeatureItem(
         title: l10n.highlightFeatureVideoTitle,
@@ -89,25 +90,26 @@ class HighlightFeaturesGrid extends StatelessWidget {
         title: l10n.highlightFeaturePosttestTitle,
         subtitle: l10n.highlightFeaturePosttestSubtitle,
         icon: Icons.assignment_turned_in_rounded,
-        color: const Color(0xFF7C3AED),
+        color: const Color(0xFF8B5CF6),
       ),
       _FeatureItem(
         title: l10n.highlightFeatureDiscussionTitle,
         subtitle: l10n.highlightFeatureDiscussionSubtitle,
         icon: Icons.forum_rounded,
-        color: const Color(0xFF0D9488),
+        color: context.secondaryAccent,
       ),
     ];
 
     final classProvider = context.watch<ClassProvider>();
     final showSkeleton = classProvider.isLoading && classProvider.availableActiveClasses.isEmpty;
+    final isDesktop = ResponsiveContainer.isDesktop(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Icon(Icons.stars_rounded, color: AppTheme.primary, size: 20),
+            Icon(Icons.stars_rounded, color: context.primaryAccent, size: 20),
             const SizedBox(width: 8),
             Text(
               l10n.dashboardHighlightFeaturesTitle,
@@ -117,7 +119,7 @@ class HighlightFeaturesGrid extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: isDesktop ? 12 : 10),
         if (showSkeleton)
           const DashboardGridSkeleton()
         else
@@ -125,22 +127,36 @@ class HighlightFeaturesGrid extends StatelessWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: features.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 0.95,
+              mainAxisSpacing: isDesktop ? 14 : 10,
+              crossAxisSpacing: isDesktop ? 14 : 10,
+              mainAxisExtent: isDesktop ? 108 : null,
+              childAspectRatio: isDesktop ? 1.0 : 0.95,
             ),
             itemBuilder: (ctx, index) {
               final f = features[index];
-              return _buildFeatureCard(context, f, index);
+              return _buildFeatureCard(context, f, index, isDesktop: isDesktop);
             },
           ),
       ],
     );
   }
 
-  Widget _buildFeatureCard(BuildContext context, _FeatureItem item, int index) {
+  Widget _buildFeatureCard(
+    BuildContext context,
+    _FeatureItem item,
+    int index, {
+    required bool isDesktop,
+  }) {
+    if (isDesktop) {
+      return _DesktopFeatureCard(
+        key: Key('highlight_feature_$index'),
+        item: item,
+        onTap: () => _handleFeatureTapped(context, index),
+      );
+    }
+
     return TapticCard(
       key: Key('highlight_feature_$index'),
       onTap: () => _handleFeatureTapped(context, index),
@@ -188,6 +204,116 @@ class HighlightFeaturesGrid extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DesktopFeatureCard extends StatefulWidget {
+  final _FeatureItem item;
+  final VoidCallback onTap;
+
+  const _DesktopFeatureCard({
+    super.key,
+    required this.item,
+    required this.onTap,
+  });
+
+  @override
+  State<_DesktopFeatureCard> createState() => _DesktopFeatureCardState();
+}
+
+class _DesktopFeatureCardState extends State<_DesktopFeatureCard> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final item = widget.item;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          transform: Matrix4.translationValues(0, _isHovered && !disableAnimations ? -3 : 0, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          decoration: BoxDecoration(
+            color: context.surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: _isHovered ? item.color.withAlpha(130) : context.borderColor,
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withAlpha(
+                  context.isDarkMode ? (_isHovered ? 60 : 35) : (_isHovered ? 18 : 10),
+                ),
+                blurRadius: _isHovered ? 20 : 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: item.color.withAlpha(22),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  item.icon,
+                  size: 22,
+                  color: item.color,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.textPrimaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      item.subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.textSecondaryColor,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: _isHovered ? item.color : context.textSecondaryColor.withAlpha(160),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

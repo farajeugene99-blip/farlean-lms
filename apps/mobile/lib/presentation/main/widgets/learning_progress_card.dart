@@ -6,13 +6,16 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../services/auth_provider.dart';
 import '../../../services/class_provider.dart';
 import '../../../services/dashboard_stats_service.dart';
+import '../../widgets/responsive_container.dart';
 
 class LearningProgressCard extends StatefulWidget {
   final DashboardStatsService? statsService;
+  final EdgeInsetsGeometry? margin;
 
   const LearningProgressCard({
     super.key,
     this.statsService,
+    this.margin,
   });
 
   @override
@@ -125,7 +128,7 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
 
     if (_isLoading) {
       return Card(
-        margin: const EdgeInsets.only(bottom: 16),
+        margin: widget.margin ?? const EdgeInsets.only(bottom: 16),
         child: const Padding(
           padding: EdgeInsets.all(20),
           child: Center(
@@ -139,18 +142,147 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
       );
     }
 
+    final isDesktop = ResponsiveContainer.isDesktop(context);
     if (isStaff) {
-      return _buildTeacherCard(context, l10n, _teacherStats ?? TeacherDashboardStats.empty());
+      return _buildTeacherCard(
+        context,
+        l10n,
+        _teacherStats ?? TeacherDashboardStats.empty(),
+        isDesktop: isDesktop,
+      );
     } else {
-      return _buildStudentCard(context, l10n, _studentStats ?? StudentDashboardStats.empty());
+      return _buildStudentCard(
+        context,
+        l10n,
+        _studentStats ?? StudentDashboardStats.empty(),
+        isDesktop: isDesktop,
+      );
     }
   }
 
-  Widget _buildStudentCard(BuildContext context, AppLocalizations l10n, StudentDashboardStats stats) {
+  Widget _buildStudentCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    StudentDashboardStats stats, {
+    required bool isDesktop,
+  }) {
     final percent = (stats.progress * 100).toInt();
 
+    if (isDesktop) {
+      final isDark = context.isDarkMode;
+      return Container(
+        margin: widget.margin ?? const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: context.surfaceColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: context.borderColor, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withAlpha(isDark ? 45 : 10),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: context.primaryColor.withAlpha(20),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.insights_rounded, color: context.primaryColor, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  l10n.dashboardStudentProgressTitle,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: context.primaryColor.withAlpha(20),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$percent%',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: context.primaryColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: stats.progress,
+                minHeight: 8,
+                backgroundColor: context.borderColor.withAlpha(80),
+                color: context.primaryColor,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _DesktopKpiTile(
+                    label: l10n.dashboardStatMaterials,
+                    value: '${stats.completedMaterials}/${stats.totalMaterials}',
+                    icon: Icons.menu_book_rounded,
+                    accentColor: context.primaryColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _DesktopKpiTile(
+                    label: l10n.dashboardStatQuizzes,
+                    value: '${stats.completedQuizzes}/${stats.totalQuizzes}',
+                    icon: Icons.quiz_rounded,
+                    accentColor: context.secondaryColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _DesktopKpiTile(
+                    label: l10n.dashboardStatAssignments,
+                    value: '${stats.completedAssignments}/${stats.totalAssignments}',
+                    icon: Icons.task_alt_rounded,
+                    accentColor: const Color(0xFF0284C7),
+                  ),
+                ),
+                if (stats.averageScore != null) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _DesktopKpiTile(
+                      label: l10n.dashboardStatAverage,
+                      value: stats.averageScore!.toStringAsFixed(1),
+                      icon: Icons.star_rounded,
+                      accentColor: AppTheme.success,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: widget.margin ?? const EdgeInsets.only(bottom: 16),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -243,9 +375,119 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
     );
   }
 
-  Widget _buildTeacherCard(BuildContext context, AppLocalizations l10n, TeacherDashboardStats stats) {
+  Widget _buildTeacherCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    TeacherDashboardStats stats, {
+    required bool isDesktop,
+  }) {
+    if (isDesktop) {
+      final isDark = context.isDarkMode;
+      return Container(
+        margin: widget.margin ?? const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: context.surfaceColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: context.borderColor, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withAlpha(isDark ? 45 : 10),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: context.primaryColor.withAlpha(20),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.analytics_rounded, color: context.primaryColor, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.dashboardTeacherOverviewTitle,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: context.secondaryColor.withAlpha(22),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: context.secondaryColor.withAlpha(55)),
+                  ),
+                  child: Text(
+                    l10n.dashboardTeacherRoleBadge,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: context.secondaryColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _DesktopKpiTile(
+                    label: l10n.dashboardStatMeetings,
+                    value: '${stats.activeMeetingsCount}',
+                    icon: Icons.event_note_rounded,
+                    accentColor: context.primaryColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _DesktopKpiTile(
+                    label: l10n.dashboardStatStudents,
+                    value: '${stats.activeStudentsCount}',
+                    icon: Icons.people_alt_rounded,
+                    accentColor: const Color(0xFF0D9488),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _DesktopKpiTile(
+                    label: l10n.dashboardStatEvaluations,
+                    value: '${stats.totalEvaluationsCount}',
+                    icon: Icons.quiz_rounded,
+                    accentColor: context.secondaryColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _DesktopKpiTile(
+                    label: l10n.dashboardStatAssignments,
+                    value: '${stats.totalAssignmentsCount}',
+                    icon: Icons.task_alt_rounded,
+                    accentColor: const Color(0xFF0284C7),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: widget.margin ?? const EdgeInsets.only(bottom: 16),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -356,6 +598,102 @@ class _LearningProgressCardState extends State<LearningProgressCard> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _DesktopKpiTile extends StatefulWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color accentColor;
+
+  const _DesktopKpiTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.accentColor,
+  });
+
+  @override
+  State<_DesktopKpiTile> createState() => _DesktopKpiTileState();
+}
+
+class _DesktopKpiTileState extends State<_DesktopKpiTile> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final activeHover = _hovered && !disableAnimations;
+    final isDark = context.isDarkMode;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        transform: Matrix4.translationValues(0, activeHover ? -3 : 0, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: context.backgroundColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: _hovered
+                ? widget.accentColor.withAlpha(120)
+                : context.borderColor,
+            width: 1,
+          ),
+          boxShadow: _hovered
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF0F172A).withAlpha(isDark ? 50 : 14),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : null,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: widget.accentColor.withAlpha(isDark ? 36 : 20),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(widget.icon, size: 18, color: widget.accentColor),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              widget.value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+                color: context.textPrimaryColor,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              widget.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: context.textSecondaryColor,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

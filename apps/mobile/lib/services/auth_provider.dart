@@ -26,6 +26,7 @@ class AuthProvider extends ChangeNotifier {
   User? _firebaseUser;
   AppUser? _appUser;
   bool _isLoading = false;
+  bool _isSigningOut = false;
   String? _errorMessage;
   // Kode error Firebase Auth terakhir — dipakai layer UI untuk lokalisasi pesan.
   // Dibersihkan bersama _errorMessage di _clearError() dan saat operasi baru dimulai.
@@ -55,7 +56,8 @@ class AuthProvider extends ChangeNotifier {
   bool get isRoleOutOfSync => _appUser?.isRoleOutOfSync ?? false;
   bool get hasPasswordProvider => _authService.hasPasswordProvider;
 
-  bool get isAuthenticated => _firebaseUser != null;
+  bool get isAuthenticated => !_isSigningOut && _firebaseUser != null;
+  bool get isSigningOut => _isSigningOut;
   bool get isEmailVerified => _firebaseUser?.emailVerified ?? false;
   bool get isProfileComplete => _appUser?.profileCompleted ?? true;
 
@@ -66,16 +68,24 @@ class AuthProvider extends ChangeNotifier {
     }
     _authSubscription = _authService.authStateChanges.listen((user) async {
       if (user == null) {
+        final hadSession = _firebaseUser != null ||
+            _appUser != null ||
+            _profileStatus != ProfileStatus.initial ||
+            _errorMessage != null ||
+            _authErrorCode != null;
         _sessionGeneration++;
         _firebaseUser = null;
         _appUser = null;
         _profileStatus = ProfileStatus.initial;
         _profileErrorReason = ProfileErrorReason.none;
         _profileErrorMessage = null;
-        _errorMessage = null;     // bersihkan error saat sesi berakhir
-        _authErrorCode = null;    // bersihkan kode agar tidak bocor ke login berikutnya
-        notifyListeners();
+        _errorMessage = null; // bersihkan error saat sesi berakhir
+        _authErrorCode = null; // bersihkan kode agar tidak bocor ke login berikutnya
+        if (hadSession && !_isSigningOut) {
+          notifyListeners();
+        }
       } else {
+        if (_isSigningOut) return;
         if (_firebaseUser?.uid != user.uid || _profileStatus == ProfileStatus.initial) {
           _firebaseUser = user;
           await _loadSession();
@@ -84,8 +94,15 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  bool _isSessionInvalid(int generation) {
+    return _isSigningOut ||
+        generation != _sessionGeneration ||
+        _authService.currentFirebaseUser == null;
+  }
+
   /// Pipeline tunggal pemuatan sesi pengguna
   Future<void> _loadSession({bool forceRefresh = false}) async {
+    if (_isSigningOut) return;
     _sessionGeneration++;
     final currentGen = _sessionGeneration;
 
@@ -121,8 +138,9 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       // 1. Dapatkan token & Custom Claims pengguna
+      if (_isSessionInvalid(currentGen)) return;
       final tokenResult = await user.getIdTokenResult(forceRefresh);
-      if (currentGen != _sessionGeneration) return;
+      if (_isSessionInvalid(currentGen)) return;
 
       final token = tokenResult.token;
       final rawClaimsRole = tokenResult.claims?['role'] as String?;
@@ -132,12 +150,13 @@ class AuthProvider extends ChangeNotifier {
       UserRole? updatedClaimsRole = claimsRole;
       if (token != null) {
         await _authService.callBootstrap(token: token, name: user.displayName);
-        if (currentGen != _sessionGeneration) return;
+        if (_isSessionInvalid(currentGen)) return;
 
         // Force refresh ID Token lokal agar Custom Claims (role) terbaru dari server langsung aktif
         try {
+          if (_isSessionInvalid(currentGen)) return;
           final refreshedResult = await user.getIdTokenResult(true);
-          if (currentGen != _sessionGeneration) return;
+          if (_isSessionInvalid(currentGen)) return;
           final refreshedRawRole = refreshedResult.claims?['role'] as String?;
           if (refreshedRawRole != null) {
             updatedClaimsRole = UserRole.fromString(refreshedRawRole);
@@ -148,18 +167,21 @@ class AuthProvider extends ChangeNotifier {
       // 3. Ambil profil dari Firestore
       AppUser? profile;
       try {
+        if (_isSessionInvalid(currentGen)) return;
         profile = await _authService.getUserProfile(user.uid);
       } on FirebaseException catch (fe) {
-        if (currentGen != _sessionGeneration) return;
+        if (_isSessionInvalid(currentGen)) return;
         if (fe.code == 'permission-denied') {
           debugPrint('⚠️ [AuthProvider] permission-denied saat baca profil. Mencoba user.reload() & getIdToken(true)...');
           try {
+            if (_isSessionInvalid(currentGen)) return;
             await user.reload();
+            if (_isSessionInvalid(currentGen)) return;
             final freshToken = await user.getIdToken(true);
-            if (currentGen != _sessionGeneration) return;
+            if (_isSessionInvalid(currentGen)) return;
             if (freshToken != null) {
               await _authService.callBootstrap(token: freshToken, name: user.displayName);
-              if (currentGen != _sessionGeneration) return;
+              if (_isSessionInvalid(currentGen)) return;
             }
             profile = await _authService.getUserProfile(user.uid);
           } catch (retryErr) {
@@ -169,28 +191,29 @@ class AuthProvider extends ChangeNotifier {
           _appUser = null;
           _profileStatus = ProfileStatus.error;
           _profileErrorReason = ProfileErrorReason.network;
-          _profileErrorMessage = 'Koneksi ke database gagal. Periksa jaringan internet atau emulator Anda.';
+          _profileErrorMessage = 'Koneksi ke database gagal. Periksa koneksi internet Anda lalu coba lagi.';
           notifyListeners();
           return;
         } else {
           debugPrint('⚠️ [AuthProvider] FirebaseException: ${fe.code} - ${fe.message}');
         }
       } catch (err) {
-        if (currentGen != _sessionGeneration) return;
+        if (_isSessionInvalid(currentGen)) return;
         debugPrint('⚠️ [AuthProvider] Error membaca profil: $err');
       }
 
-      if (currentGen != _sessionGeneration) return;
+      if (_isSessionInvalid(currentGen)) return;
 
       // 4. Jika profil masih null (dokumen belum dibuat / not-found):
       if (profile == null) {
         debugPrint('⚠️ [AuthProvider] Dokumen profil belum ada. Mencoba bootstrap ulang...');
         try {
+          if (_isSessionInvalid(currentGen)) return;
           final retryToken = await user.getIdToken(true);
-          if (currentGen != _sessionGeneration) return;
+          if (_isSessionInvalid(currentGen)) return;
           if (retryToken != null) {
             await _authService.callBootstrap(token: retryToken, name: user.displayName);
-            if (currentGen != _sessionGeneration) return;
+            if (_isSessionInvalid(currentGen)) return;
             profile = await _authService.getUserProfile(user.uid);
           }
         } catch (retryErr) {
@@ -198,7 +221,7 @@ class AuthProvider extends ChangeNotifier {
         }
       }
 
-      if (currentGen != _sessionGeneration) return;
+      if (_isSessionInvalid(currentGen)) return;
 
       // 5. Evaluasi hasil profil (JANGAN FALLBACK KE UMUM/USER!)
       if (profile != null) {
@@ -213,14 +236,16 @@ class AuthProvider extends ChangeNotifier {
         _profileErrorMessage = 'Profil pengguna belum berhasil dimuat. Silakan tekan tombol Coba Lagi.';
       }
     } catch (e) {
-      if (currentGen != _sessionGeneration) return;
+      if (_isSessionInvalid(currentGen)) return;
       _appUser = null;
       _profileStatus = ProfileStatus.error;
       _profileErrorReason = ProfileErrorReason.unknown;
       _profileErrorMessage = 'Terjadi kesalahan saat memuat profil: $e';
     }
 
-    notifyListeners();
+    if (!_isSessionInvalid(currentGen)) {
+      notifyListeners();
+    }
   }
 
   /// Masuk dengan proteksi anti-duplicate submit dan pipeline sesi terpusat
@@ -300,16 +325,26 @@ class AuthProvider extends ChangeNotifier {
 
   /// Pengecekan ulang verifikasi email + penyegaran token
   Future<bool> checkEmailVerification() async {
-    if (_isLoading) return false;
+    if (_isLoading || _isSigningOut || _authService.currentFirebaseUser == null) {
+      return false;
+    }
     _setLoading(true);
     _clearError();
 
     try {
       final isVerified = await _authService.reloadAndCheckVerification();
+      if (_isSigningOut || _authService.currentFirebaseUser == null) {
+        _setLoading(false);
+        return false;
+      }
       if (isVerified) {
         final user = _authService.currentFirebaseUser;
-        if (user != null) {
+        if (user != null && !_isSigningOut) {
           await user.reload();
+          if (_isSigningOut || _authService.currentFirebaseUser == null) {
+            _setLoading(false);
+            return false;
+          }
           await user.getIdToken(true);
           _firebaseUser = user;
         }
@@ -326,11 +361,13 @@ class AuthProvider extends ChangeNotifier {
 
   /// Penyegaran manual sesi pengguna dan token
   Future<void> refreshSession() async {
+    if (_isSigningOut || _authService.currentFirebaseUser == null) return;
     await _loadSession(forceRefresh: true);
   }
 
   /// Mencoba ulang memuat sesi jika sebelumnya terjadi kegagalan
   Future<void> retryLoadSession() async {
+    if (_isSigningOut || _authService.currentFirebaseUser == null) return;
     await _loadSession(forceRefresh: true);
   }
 
@@ -378,9 +415,9 @@ class AuthProvider extends ChangeNotifier {
     required String name,
     String? nimNip,
   }) async {
-    if (_isLoading) return false;
+    if (_isLoading || _isSigningOut) return false;
     final user = _firebaseUser;
-    if (user == null) {
+    if (user == null || _authService.currentFirebaseUser == null) {
       _setError('Pengguna belum terautentikasi.');
       return false;
     }
@@ -433,20 +470,29 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Keluar dari akun dengan pembatalan generasi sesi
+  /// Keluar dari akun dengan pembatalan generasi sesi dan pelepasan UI segera
   Future<void> signOut() async {
+    if (_isSigningOut) return;
+    _isSigningOut = true;
     _sessionGeneration++;
-    _setLoading(true);
+    _isLoading = true;
     _clearError(); // bersihkan error lama agar tidak bocor ke layar berikutnya
+
+    // Kosongkan state sesi sebelum memanggil Firebase signOut agar MainShell
+    // segera melepas seluruh tab dan mencegah query Firestore / reload token (identitytoolkit 400).
+    _firebaseUser = null;
+    _appUser = null;
+    _profileStatus = ProfileStatus.initial;
+    _profileErrorReason = ProfileErrorReason.none;
+    _profileErrorMessage = null;
+    notifyListeners();
+
     try {
       await _authService.signOut();
-      _firebaseUser = null;
-      _appUser = null;
-      _profileStatus = ProfileStatus.initial;
-      _profileErrorReason = ProfileErrorReason.none;
-      _profileErrorMessage = null;
     } finally {
-      _setLoading(false);
+      _isSigningOut = false;
+      _isLoading = false;
+      notifyListeners();
     }
   }
 

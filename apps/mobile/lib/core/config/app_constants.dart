@@ -3,6 +3,7 @@ class AppConstants {
   static const String appVersion = '1.0.0';
 
   // Route paths
+  static const String landingRoute = '/';
   static const String loginRoute = '/login';
   static const String registerRoute = '/register';
   static const String verifyEmailRoute = '/verify-email';

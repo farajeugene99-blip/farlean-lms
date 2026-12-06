@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formatter.dart';
@@ -8,6 +9,8 @@ import '../../../models/classroom.dart';
 import '../../../models/meeting.dart';
 import '../../../repositories/attendance_repository.dart';
 import '../../common/loading_indicator.dart';
+import '../../widgets/responsive_container.dart';
+import '../../widgets/web_smooth_scroll.dart';
 import 'qr_attendance_dialog.dart';
 import 'qr_scanner_dialog.dart';
 
@@ -47,6 +50,14 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
 
   // State untuk Mahasiswa
   List<AttendanceRecord> _studentHistory = [];
+  final WebSmoothScrollController _webScrollController =
+      WebSmoothScrollController();
+
+  @override
+  void dispose() {
+    _webScrollController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -344,16 +355,39 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
     }
 
     final hasPendingChanges = _editedStatuses.isNotEmpty;
+    final isDesktop = ResponsiveContainer.isDesktop(context);
+    final isDark = context.isDarkMode;
+    final primaryAccent = context.primaryAccent;
+    final successAccent = context.successAccent;
+    final warningAccent = context.warningAccent;
+    final errorAccent = context.errorAccent;
+    final indigoAccent = context.secondaryAccent;
+    final purpleAccent = context.primaryAccent;
 
     return Column(
       children: [
         // Meeting Selector & Actions Bar
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: context.surfaceColor,
-            border: Border(bottom: BorderSide(color: context.borderColor)),
-          ),
+          margin: isDesktop
+              ? const EdgeInsets.fromLTRB(28, 12, 28, 0)
+              : EdgeInsets.zero,
+          padding: isDesktop
+              ? const EdgeInsets.symmetric(horizontal: 18, vertical: 14)
+              : const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: isDesktop
+              ? BoxDecoration(
+                  color: context.solidContentColor,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                  border: Border.all(
+                    color: context.strongBorderColor.withValues(alpha: 0.40),
+                    width: 1.2,
+                  ),
+                )
+              : BoxDecoration(
+                  color: context.surfaceColor,
+                  border:
+                      Border(bottom: BorderSide(color: context.borderColor)),
+                ),
           child: Column(
             children: [
               Row(
@@ -362,8 +396,8 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: context.backgroundColor,
-                        borderRadius: BorderRadius.circular(10),
+                        color: context.tintedSurfaceColor,
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                         border: Border.all(color: context.borderColor),
                       ),
                       child: DropdownButtonHideUnderline(
@@ -413,13 +447,13 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    _buildKpiChip('Hadir', countHadir, AppTheme.success),
+                    _buildKpiChip('Hadir', countHadir, successAccent),
                     const SizedBox(width: 6),
-                    _buildKpiChip('Izin', countIzin, Colors.indigo),
+                    _buildKpiChip('Izin', countIzin, indigoAccent),
                     const SizedBox(width: 6),
-                    _buildKpiChip('Sakit', countSakit, AppTheme.warning),
+                    _buildKpiChip('Sakit', countSakit, warningAccent),
                     const SizedBox(width: 6),
-                    _buildKpiChip('Tidak Hadir', countTidakHadir, AppTheme.error),
+                    _buildKpiChip('Tidak Hadir', countTidakHadir, errorAccent),
                     const SizedBox(width: 6),
                     _buildKpiChip('Belum Diisi', countBelumDiisi, context.textSecondaryColor),
                   ],
@@ -432,16 +466,21 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
         // Unsaved Changes Alert Banner
         if (hasPendingChanges)
           Container(
-            color: AppTheme.warning.withAlpha(30),
+            margin: isDesktop ? const EdgeInsets.fromLTRB(28, 10, 28, 0) : EdgeInsets.zero,
+            decoration: BoxDecoration(
+              color: warningAccent.withAlpha(isDark ? 34 : 30),
+              borderRadius: isDesktop ? BorderRadius.circular(12) : null,
+              border: isDesktop ? Border.all(color: warningAccent.withAlpha(90)) : null,
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
-                const Icon(Icons.info_outline_rounded, size: 18, color: AppTheme.warning),
+                Icon(Icons.info_outline_rounded, size: 18, color: warningAccent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     '${_editedStatuses.length} perubahan belum disimpan',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.warning),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: warningAccent),
                   ),
                 ),
                 ElevatedButton(
@@ -475,83 +514,119 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
                         style: TextStyle(color: context.textSecondaryColor),
                       ),
                     )
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: students.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final student = students[index];
-                        final currentStatus = _getStatusForStudent(student.uid);
-                        final record = _getRecordForStudent(student.uid);
+                    : Builder(
+                        builder: (context) {
+                          final listView = WebSmoothScroll(
+                            controller: _webScrollController,
+                            child: ListView.separated(
+                              controller: kIsWeb && isDesktop
+                                  ? _webScrollController
+                                  : null,
+                              padding: isDesktop
+                                  ? const EdgeInsets.symmetric(vertical: 6)
+                                  : const EdgeInsets.all(16),
+                          itemCount: students.length,
+                          separatorBuilder: (_, _) => Divider(height: 1, color: context.borderColor),
+                          itemBuilder: (context, index) {
+                            final student = students[index];
+                            final currentStatus = _getStatusForStudent(student.uid);
+                            final record = _getRecordForStudent(student.uid);
 
-                        return Container(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+                            return Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: isDesktop ? 18 : 0,
+                                vertical: isDesktop ? 12 : 8,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  CircleAvatar(
-                                    radius: 16,
-                                    backgroundColor: AppTheme.primary.withAlpha(20),
-                                    child: Text(
-                                      '${index + 1}',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppTheme.primary,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          student.displayName,
-                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
-                                        ),
-                                        if (student.nim != null && student.nim!.trim().isNotEmpty)
-                                          Text(
-                                            'NIM: ${student.nim}',
-                                            style: TextStyle(fontSize: 11.5, color: context.textSecondaryColor),
+                                  Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 16,
+                                        backgroundColor: primaryAccent.withAlpha(isDark ? 34 : 20),
+                                        child: Text(
+                                          '${index + 1}',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: primaryAccent,
                                           ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (record != null)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: (record.attendanceMethod == AttendanceMethod.qr ? Colors.purple : AppTheme.primary).withAlpha(20),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        record.attendanceMethod == AttendanceMethod.qr ? 'QR' : 'Manual',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          color: record.attendanceMethod == AttendanceMethod.qr ? Colors.purple : AppTheme.primary,
                                         ),
                                       ),
-                                    ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              student.displayName,
+                                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                                            ),
+                                            if (student.nim != null && student.nim!.trim().isNotEmpty)
+                                              Text(
+                                                'NIM: ${student.nim}',
+                                                style: TextStyle(fontSize: 11.5, color: context.textSecondaryColor),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (record != null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: (record.attendanceMethod == AttendanceMethod.qr ? purpleAccent : primaryAccent).withAlpha(isDark ? 34 : 20),
+                                            borderRadius: BorderRadius.circular(4),
+                                          ),
+                                          child: Text(
+                                            record.attendanceMethod == AttendanceMethod.qr ? 'QR' : 'Manual',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                              color: record.attendanceMethod == AttendanceMethod.qr ? purpleAccent : primaryAccent,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  // 4-Pilihan Status Segment
+                                  Row(
+                                    children: [
+                                      _buildStatusToggleBtn(student.uid, AttendanceStatus.hadir, 'Hadir', currentStatus),
+                                      const SizedBox(width: 6),
+                                      _buildStatusToggleBtn(student.uid, AttendanceStatus.izin, 'Izin', currentStatus),
+                                      const SizedBox(width: 6),
+                                      _buildStatusToggleBtn(student.uid, AttendanceStatus.sakit, 'Sakit', currentStatus),
+                                      const SizedBox(width: 6),
+                                      _buildStatusToggleBtn(student.uid, AttendanceStatus.tidakHadir, 'Tidak Hadir', currentStatus),
+                                    ],
+                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
-                              // 4-Pilihan Status Segment
-                              Row(
-                                children: [
-                                  _buildStatusToggleBtn(student.uid, AttendanceStatus.hadir, 'Hadir', currentStatus),
-                                  const SizedBox(width: 6),
-                                  _buildStatusToggleBtn(student.uid, AttendanceStatus.izin, 'Izin', currentStatus),
-                                  const SizedBox(width: 6),
-                                  _buildStatusToggleBtn(student.uid, AttendanceStatus.sakit, 'Sakit', currentStatus),
-                                  const SizedBox(width: 6),
-                                  _buildStatusToggleBtn(student.uid, AttendanceStatus.tidakHadir, 'Tidak Hadir', currentStatus),
-                                ],
+                            );
+                          },
+                          ),
+                        );
+
+                        if (!isDesktop) return listView;
+
+                        return Padding(
+                          padding: const EdgeInsets.fromLTRB(28, 12, 28, 32),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: context.solidContentColor,
+                              borderRadius:
+                                  BorderRadius.circular(AppTheme.radiusLg),
+                              border: Border.all(
+                                color: context.strongBorderColor.withValues(
+                                  alpha: 0.40,
+                                ),
+                                width: 1.2,
                               ),
-                            ],
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: listView,
                           ),
                         );
                       },
@@ -593,19 +668,20 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
     AttendanceStatus? currentStatus,
   ) {
     final isSelected = currentStatus == status;
+    final isDark = context.isDarkMode;
     final Color color;
     switch (status) {
       case AttendanceStatus.hadir:
-        color = AppTheme.success;
+        color = context.successAccent;
         break;
       case AttendanceStatus.izin:
-        color = Colors.indigo;
+        color = isDark ? const Color(0xFF818CF8) : Colors.indigo;
         break;
       case AttendanceStatus.sakit:
-        color = AppTheme.warning;
+        color = context.warningAccent;
         break;
       case AttendanceStatus.tidakHadir:
-        color = AppTheme.error;
+        color = context.errorAccent;
         break;
     }
 
@@ -658,18 +734,30 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
     }
 
     final percentage = totalMeetings > 0 ? (attendedCount / totalMeetings * 100).round() : 0;
+    final isDesktop = ResponsiveContainer.isDesktop(context);
+    final isDark = context.isDarkMode;
+    final primaryAccent = context.primaryAccent;
+    final badgeAccent = percentage >= 75 ? context.successAccent : context.warningAccent;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        // KPI Capaian Kehadiran Pribadi
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: context.surfaceColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: context.borderColor),
-          ),
+    return WebSmoothScroll(
+      controller: _webScrollController,
+      child: ListView(
+        controller: kIsWeb && isDesktop ? _webScrollController : null,
+        padding: isDesktop
+            ? const EdgeInsets.fromLTRB(28, 12, 28, 32)
+            : const EdgeInsets.all(16),
+        children: [
+          // KPI Capaian Kehadiran Pribadi
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: context.solidContentColor,
+              borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+              border: Border.all(
+                color: context.strongBorderColor.withValues(alpha: 0.40),
+                width: 1.2,
+              ),
+            ),
           child: Row(
             children: [
               Expanded(
@@ -691,10 +779,10 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: (percentage >= 75 ? AppTheme.success : AppTheme.warning).withAlpha(25),
+                  color: badgeAccent.withAlpha(isDark ? 34 : 25),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: (percentage >= 75 ? AppTheme.success : AppTheme.warning).withAlpha(60),
+                    color: badgeAccent.withAlpha(isDark ? 90 : 60),
                   ),
                 ),
                 child: Text(
@@ -702,7 +790,7 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: percentage >= 75 ? AppTheme.success : AppTheme.warning,
+                    color: badgeAccent,
                   ),
                 ),
               ),
@@ -723,16 +811,20 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
 
           return Card(
             margin: const EdgeInsets.only(bottom: 8),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            elevation: isDesktop ? 0 : null,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(isDesktop ? 16 : 12),
+              side: isDesktop ? BorderSide(color: context.borderColor) : BorderSide.none,
+            ),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: AppTheme.primary.withAlpha(20),
+                    backgroundColor: primaryAccent.withAlpha(isDark ? 34 : 20),
                     child: Text(
                       'P${meeting.number}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primary),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: primaryAccent),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -779,28 +871,30 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
             ),
           );
         }),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildStudentStatusBadge(AttendanceStatus status) {
+    final isDark = context.isDarkMode;
     Color color;
     String label;
     switch (status) {
       case AttendanceStatus.hadir:
-        color = AppTheme.success;
+        color = context.successAccent;
         label = 'Hadir';
         break;
       case AttendanceStatus.izin:
-        color = Colors.indigo;
+        color = context.secondaryAccent;
         label = 'Izin';
         break;
       case AttendanceStatus.sakit:
-        color = AppTheme.warning;
+        color = context.warningAccent;
         label = 'Sakit';
         break;
       case AttendanceStatus.tidakHadir:
-        color = AppTheme.error;
+        color = context.errorAccent;
         label = 'Tidak Hadir';
         break;
     }
@@ -808,9 +902,9 @@ class _ClassAttendanceTabState extends State<ClassAttendanceTab> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withAlpha(20),
+        color: color.withAlpha(isDark ? 34 : 20),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withAlpha(60)),
+        border: Border.all(color: color.withAlpha(isDark ? 90 : 60)),
       ),
       child: Text(
         label,

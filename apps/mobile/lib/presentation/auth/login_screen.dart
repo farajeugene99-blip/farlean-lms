@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../services/auth_provider.dart';
 import '../common/app_logo.dart';
 import '../common/google_logo.dart';
+import '../widgets/responsive_container.dart';
 import 'auth_error_localization.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -128,8 +130,29 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
-            child: Form(
-              key: _formKey,
+            child: ResponsiveContainer(
+              maxWidth: 440,
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: kIsWeb ? 32 : 20,
+                  vertical: kIsWeb ? 36 : 24,
+                ),
+                decoration: BoxDecoration(
+                  color: context.surfaceColor,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: context.borderColor),
+                  boxShadow: [
+                    BoxShadow(
+                      color: context.isDarkMode
+                          ? Colors.black38
+                          : const Color(0x0D0F172A),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Form(
+                  key: _formKey,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -306,8 +329,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(l10n.authNoAccount),
                       TextButton(
@@ -318,8 +342,25 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                   ),
+                  if (kIsWeb) ...[
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: isLoading
+                            ? null
+                            : () => context.go(AppConstants.landingRoute),
+                        icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                        label: const Text('Kembali ke Beranda'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: context.textSecondaryColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
+            ),
+            ),
             ),
           ),
         ),

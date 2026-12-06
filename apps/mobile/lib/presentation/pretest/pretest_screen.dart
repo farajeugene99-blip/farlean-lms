@@ -16,6 +16,9 @@ import '../../services/auth_provider.dart';
 import '../../services/grade_service.dart';
 import '../common/error_view.dart';
 import '../common/loading_indicator.dart';
+import '../widgets/app_liquid_glass.dart';
+import '../widgets/desktop_subpage_header.dart';
+import '../widgets/responsive_container.dart';
 
 class PretestScreen extends StatefulWidget {
   final String pretestId;
@@ -54,7 +57,7 @@ class _PretestScreenState extends State<PretestScreen> {
 
   bool _isLoading = true;
   bool _isSubmitting = false;
-  bool _hasOpenedMateri = true;
+  final bool _hasOpenedMateri = true;
   String? _errorMessage;
   String? _errorKey;
   String? _errorParam;
@@ -549,123 +552,167 @@ class _PretestScreenState extends State<PretestScreen> {
     final seconds = _remainingSeconds % 60;
     final timerString =
         '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    final isDesktop = ResponsiveContainer.isDesktop(context);
+    final timerColor = _remainingSeconds < 120 ? context.errorAccent : context.primaryAccent;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_pretest!.title),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: _remainingSeconds < 120
-                  ? AppTheme.error.withAlpha(20)
-                  : context.primaryColor.withAlpha(20),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: _remainingSeconds < 120 ? AppTheme.error : context.primaryColor,
-                width: 1.2,
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.timer_outlined,
-                  size: 16,
-                  color: _remainingSeconds < 120 ? AppTheme.error : context.primaryColor,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  timerString,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: _remainingSeconds < 120 ? AppTheme.error : context.primaryColor,
-                  ),
-                ),
-              ],
+    final timerBadge = Container(
+      margin: isDesktop ? EdgeInsets.zero : const EdgeInsets.only(right: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: timerColor.withAlpha(context.isDarkMode ? 32 : 20),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: timerColor,
+          width: 1.2,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.timer_outlined,
+            size: 16,
+            color: timerColor,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            timerString,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+              color: timerColor,
             ),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Question Progress Indicator
-          LinearProgressIndicator(
-            value: (_currentQuestionIndex + 1) / _questions.length,
-            backgroundColor: context.borderColor,
-            color: context.primaryColor,
+    );
+
+    final quizBody = Column(
+      children: [
+        if (isDesktop)
+          DesktopSubpageHeader(
+            title: _pretest!.title,
+            badgeLabel: l10n.quizQuestionOf(_currentQuestionIndex + 1, _questions.length),
+            badgeColor: context.secondaryAccent,
+            subtitle: l10n.meetingModulePretest,
+            onBack: _confirmExitQuiz,
+            actions: [timerBadge],
           ),
 
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16.0),
-              children: [
+        // Question Progress Indicator
+        Padding(
+          padding: isDesktop ? const EdgeInsets.fromLTRB(28, 8, 28, 0) : EdgeInsets.zero,
+          child: ClipRRect(
+            borderRadius: isDesktop ? BorderRadius.circular(999) : BorderRadius.zero,
+            child: LinearProgressIndicator(
+              value: (_currentQuestionIndex + 1) / _questions.length,
+              minHeight: isDesktop ? 6 : 4,
+              backgroundColor: context.borderColor,
+              color: context.primaryAccent,
+            ),
+          ),
+        ),
+
+        Expanded(
+          child: ListView(
+            padding: isDesktop
+                ? const EdgeInsets.fromLTRB(28, 18, 28, 24)
+                : const EdgeInsets.all(16.0),
+            children: [
+              if (!isDesktop) ...[
                 Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppTheme.secondary.withAlpha(20),
+                        color: context.secondaryAccent.withAlpha(20),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         l10n.quizQuestionOf(_currentQuestionIndex + 1, _questions.length),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.secondary,
+                          color: context.secondaryAccent,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
+              ],
 
-                // Question Text
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18.0),
-                    child: Text(
-                      question.text,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, height: 1.4),
+              // Question Text (Solid Surface, Tegas Border, Radius 12px)
+              Card(
+                color: context.solidContentColor,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                  side: BorderSide(
+                    color: context.strongBorderColor.withValues(alpha: 0.42),
+                    width: 1.2,
+                  ),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(isDesktop ? 22.0 : 18.0),
+                  child: Text(
+                    question.text,
+                    style: TextStyle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.42,
+                      color: context.textPrimaryColor,
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+              ),
+              const SizedBox(height: 16),
 
-                // Options List
-                ...List.generate(question.options.length, (optIndex) {
-                  final optionText = question.options[optIndex];
-                  final isSelected = _answers[question.id] == optIndex;
+              // Options List (Solid/Tinted Surface, Radius 8px)
+              ...List.generate(question.options.length, (optIndex) {
+                final optionText = question.options[optIndex];
+                final isSelected = _answers[question.id] == optIndex;
 
-                  return Card(
-                    color: isSelected ? context.primaryColor.withAlpha(25) : context.cardColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(
-                        color: isSelected ? context.primaryColor : context.borderColor,
-                        width: isSelected ? 1.5 : 1.0,
+                return Card(
+                  color: isSelected
+                      ? context.tintedSurfaceColor
+                      : context.solidContentColor,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                    side: BorderSide(
+                      color: isSelected
+                          ? AppTheme.primary
+                          : context.borderColor,
+                      width: isSelected ? 1.6 : 1.0,
+                    ),
+                  ),
+                  margin: const EdgeInsets.only(bottom: 10),
+                  // ignore: deprecated_member_use
+                  child: RadioListTile<int>(
+                    title: Text(
+                      optionText,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w400,
+                        color: context.textPrimaryColor,
                       ),
                     ),
-                    margin: const EdgeInsets.only(bottom: 10),
+                    value: optIndex,
                     // ignore: deprecated_member_use
-                    child: RadioListTile<int>(
-                      title: Text(optionText, style: const TextStyle(fontSize: 14)),
-                      value: optIndex,
-                      // ignore: deprecated_member_use
-                      groupValue: _answers[question.id] as int?,
-                      // ignore: deprecated_member_use
-                      onChanged: _isSubmitting
-                          ? null
-                          : (val) {
-                              if (val != null) {
-                                _onAnswerSelected(question.id, val);
-                              }
-                            },
-                    ),
-                  );
-                }),
+                    groupValue: _answers[question.id] as int?,
+                    // ignore: deprecated_member_use
+                    onChanged: _isSubmitting
+                        ? null
+                        : (val) {
+                            if (val != null) {
+                              _onAnswerSelected(question.id, val);
+                            }
+                          },
+                  ),
+                );
+              }),
               ],
             ),
           ),
@@ -674,7 +721,7 @@ class _PretestScreenState extends State<PretestScreen> {
           Container(
             padding: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
-              color: context.surfaceColor,
+              color: context.solidContentColor,
               border: Border(top: BorderSide(color: context.borderColor)),
             ),
             child: Row(
@@ -705,8 +752,53 @@ class _PretestScreenState extends State<PretestScreen> {
             ),
           ),
         ],
+      );
+
+    return Scaffold(
+      backgroundColor: isDesktop ? context.backgroundColor : null,
+      appBar: isDesktop
+          ? null
+          : AppBar(
+              title: Text(_pretest!.title),
+              actions: [timerBadge],
+            ),
+      body: isDesktop
+          ? AppAtmosphericSkyBackdrop(
+              child: ResponsiveContainer(
+                maxWidth: 880,
+                child: quizBody,
+              ),
+            )
+          : quizBody,
+    );
+  }
+
+  Future<void> _confirmExitQuiz() async {
+    if (_isSubmitting) return;
+    final l10n = AppLocalizations.of(context);
+    final shouldExit = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.meetingModulePretest),
+        content: const Text(
+          'Pengerjaan kuis masih berlangsung. Yakin ingin keluar dari halaman ini?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.btnCancel),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Keluar'),
+          ),
+        ],
       ),
     );
+    if (shouldExit == true && mounted) {
+      Navigator.of(context).maybePop();
+    }
   }
 
   Widget _buildMateriGateScreen() {

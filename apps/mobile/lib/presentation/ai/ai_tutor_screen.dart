@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../services/ai_service.dart';
 import '../common/hutao_avatar.dart';
+import '../widgets/responsive_container.dart';
 
 class _ChatMessage {
   final String text;
@@ -52,6 +53,7 @@ class _AiTutorScreenState extends State<AiTutorScreen> with AutomaticKeepAliveCl
   int? _remainingBurst;
   int? _remainingDaily;
   bool _contextDismissed = false;
+  bool _entered = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -69,6 +71,7 @@ class _AiTutorScreenState extends State<AiTutorScreen> with AutomaticKeepAliveCl
       if (mounted) {
         final l10n = AppLocalizations.of(context);
         setState(() {
+          _entered = true;
           _messages.add(
             _ChatMessage(
               text: l10n.aiTutorWelcome,
@@ -100,9 +103,35 @@ class _AiTutorScreenState extends State<AiTutorScreen> with AutomaticKeepAliveCl
     });
   }
 
+  /// Mengambil maksimal [AiService.maxHistoryMessages] pesan terakhir (non-warning,
+  /// tanpa bubble sambutan awal) agar konteks percakapan tetap terjaga tanpa membengkakkan token.
+  List<Map<String, String>> _buildBoundedHistory() {
+    if (_messages.length <= 1) return const [];
+    final history = <Map<String, String>>[];
+    // Mulai dari indeks 1 untuk melewati pesan sambutan lokal
+    for (int i = 1; i < _messages.length; i++) {
+      final msg = _messages[i];
+      if (msg.isWarning) continue;
+      final clean = msg.text.trim();
+      if (clean.isEmpty) continue;
+      history.add({
+        'role': msg.isUser ? 'user' : 'model',
+        'text': clean.length > AiService.maxHistoryItemChars
+            ? '${clean.substring(0, AiService.maxHistoryItemChars)}...'
+            : clean,
+      });
+    }
+    if (history.length > AiService.maxHistoryMessages) {
+      return history.sublist(history.length - AiService.maxHistoryMessages);
+    }
+    return history;
+  }
+
   Future<void> _sendMessage([String? predefinedPrompt]) async {
     final text = (predefinedPrompt ?? _promptController.text).trim();
     if (text.isEmpty || _isLoading) return;
+
+    final recentHistory = _buildBoundedHistory();
 
     setState(() {
       _messages.add(_ChatMessage(text: text, isUser: true, time: DateTime.now()));
@@ -117,6 +146,7 @@ class _AiTutorScreenState extends State<AiTutorScreen> with AutomaticKeepAliveCl
         classId: _contextDismissed ? null : widget.classId,
         meetingId: _contextDismissed ? null : widget.meetingId,
         materiId: _contextDismissed ? null : widget.materiId,
+        history: recentHistory,
       );
       if (!mounted) return;
 
@@ -164,6 +194,162 @@ class _AiTutorScreenState extends State<AiTutorScreen> with AutomaticKeepAliveCl
   Widget build(BuildContext context) {
     super.build(context);
     final l10n = AppLocalizations.of(context);
+    final isDesktop = ResponsiveContainer.isDesktop(context);
+    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final entryDuration =
+        disableAnimations ? Duration.zero : const Duration(milliseconds: 420);
+
+    final quotaSubtitle = _remainingQuota != null && _remainingBurst != null && _remainingDaily != null
+        ? l10n.aiTutorQuotaSubtitle(_remainingQuota!, _remainingBurst!, _remainingDaily!)
+        : (_remainingQuota != null ? 'Sisa kuota: $_remainingQuota' : l10n.aiTutorSubtitle);
+
+    if (isDesktop) {
+      return Scaffold(
+        backgroundColor: context.backgroundColor,
+        body: ResponsiveContainer.content(
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+          child: AnimatedOpacity(
+            opacity: _entered || disableAnimations ? 1.0 : 0.0,
+            duration: entryDuration,
+            curve: Curves.easeOutCubic,
+            child: AnimatedSlide(
+              offset: _entered || disableAnimations ? Offset.zero : const Offset(0, 0.02),
+              duration: entryDuration,
+              curve: Curves.easeOutCubic,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: context.surfaceColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: context.borderColor, width: 1),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0F172A).withAlpha(
+                        context.isDarkMode ? 45 : 10,
+                      ),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Column(
+                    children: [
+                      // Header Persona Hutao-AI (clean surface, border 1px)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+                        decoration: BoxDecoration(
+                          color: context.surfaceColor,
+                          border: Border(
+                            bottom: BorderSide(color: context.borderColor, width: 1),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: context.secondaryColor.withAlpha(110),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: const HutaoAvatar(size: 38),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.aiTutorTitle,
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.3,
+                                      color: context.textPrimaryColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    quotaSubtitle,
+                                    style: TextStyle(fontSize: 12, color: context.textSecondaryColor),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: context.secondaryColor.withAlpha(
+                                  context.isDarkMode ? 32 : 18,
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: context.secondaryColor.withAlpha(65),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 13,
+                                    color: context.secondaryColor,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    'AI Workspace',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: context.secondaryColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                          if (!_contextDismissed && (widget.materiTitle != null || widget.materiId != null))
+                            _buildContextBanner(),
+                          Expanded(
+                            child: Container(
+                              color: context.backgroundColor.withAlpha(140),
+                              child: ListView.builder(
+                                controller: _scrollController,
+                                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+                                itemCount: _messages.length + (_isLoading ? 1 : 0),
+                                itemBuilder: (context, index) {
+                                  if (index == _messages.length && _isLoading) {
+                                    return _buildLoadingBubble();
+                                  }
+                                  return _buildMessageBubble(_messages[index]);
+                                },
+                              ),
+                            ),
+                          ),
+                          if (_messages.length <= 2 && !_isLoading)
+                            Container(
+                              width: double.infinity,
+                              color: context.backgroundColor.withAlpha(140),
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: _buildSuggestionChips(),
+                            ),
+                          _buildInputComposer(isDesktop: true),
+                        ],
+                      ),
+                    ),
+                  ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -177,9 +363,7 @@ class _AiTutorScreenState extends State<AiTutorScreen> with AutomaticKeepAliveCl
                 children: [
                   Text(l10n.aiTutorTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   Text(
-                    _remainingQuota != null && _remainingBurst != null && _remainingDaily != null
-                        ? l10n.aiTutorQuotaSubtitle(_remainingQuota!, _remainingBurst!, _remainingDaily!)
-                        : (_remainingQuota != null ? 'Sisa kuota: $_remainingQuota' : l10n.aiTutorSubtitle),
+                    quotaSubtitle,
                     style: TextStyle(fontSize: 10, color: context.textSecondaryColor),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -190,59 +374,65 @@ class _AiTutorScreenState extends State<AiTutorScreen> with AutomaticKeepAliveCl
           ],
         ),
       ),
-      body: Column(
-        children: [
-          if (!_contextDismissed && (widget.materiTitle != null || widget.materiId != null))
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: AppTheme.primary.withAlpha(15),
-              child: Row(
-                children: [
-                  const Icon(Icons.menu_book_rounded, size: 16, color: AppTheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Konteks: ${widget.materiTitle ?? "Materi Terpilih"}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.primary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  InkWell(
-                    onTap: () => setState(() => _contextDismissed = true),
-                    child: const Padding(
-                      padding: EdgeInsets.all(4),
-                      child: Icon(Icons.close_rounded, size: 16, color: Colors.grey),
-                    ),
-                  ),
-                ],
+      body: ResponsiveContainer.content(
+        child: Column(
+          children: [
+            if (!_contextDismissed && (widget.materiTitle != null || widget.materiId != null))
+              _buildContextBanner(),
+            // Chat Messages
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollController,
+                padding: const EdgeInsets.all(16),
+                itemCount: _messages.length + (_isLoading ? 1 : 0),
+                itemBuilder: (context, index) {
+                  if (index == _messages.length && _isLoading) {
+                    return _buildLoadingBubble();
+                  }
+                  return _buildMessageBubble(_messages[index]);
+                },
               ),
             ),
-          // Chat Messages
+
+            // Suggestion Chips (hanya jika pesan masih sedikit)
+            if (_messages.length <= 2 && !_isLoading) _buildSuggestionChips(),
+
+            // Bottom Input Composer
+            _buildInputComposer(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContextBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: AppTheme.primary.withAlpha(15),
+      child: Row(
+        children: [
+          const Icon(Icons.menu_book_rounded, size: 16, color: AppTheme.primary),
+          const SizedBox(width: 8),
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.all(16),
-              itemCount: _messages.length + (_isLoading ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == _messages.length && _isLoading) {
-                  return _buildLoadingBubble();
-                }
-                return _buildMessageBubble(_messages[index]);
-              },
+            child: Text(
+              'Konteks: ${widget.materiTitle ?? "Materi Terpilih"}',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.primary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-
-          // Suggestion Chips (hanya jika pesan masih sedikit)
-          if (_messages.length <= 2 && !_isLoading) _buildSuggestionChips(),
-
-          // Bottom Input Composer
-          _buildInputComposer(),
+          InkWell(
+            onTap: () => setState(() => _contextDismissed = true),
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: Icon(Icons.close_rounded, size: 16, color: Colors.grey),
+            ),
+          ),
         ],
       ),
     );
@@ -482,8 +672,60 @@ class _AiTutorScreenState extends State<AiTutorScreen> with AutomaticKeepAliveCl
     );
   }
 
-  Widget _buildInputComposer() {
+  Widget _buildInputComposer({bool isDesktop = false}) {
     final l10n = AppLocalizations.of(context);
+
+    if (isDesktop) {
+      return Container(
+        color: context.backgroundColor.withAlpha(140),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: context.surfaceColor,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: context.borderColor, width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primary.withAlpha(10),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _promptController,
+                  decoration: InputDecoration(
+                    hintText: l10n.aiTutorHint,
+                    hintStyle: TextStyle(fontSize: 13, color: context.textSecondaryColor),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                    isDense: true,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
+                  maxLines: 3,
+                  minLines: 1,
+                  onFieldSubmitted: (_) => _sendMessage(),
+                ),
+              ),
+              const SizedBox(width: 10),
+              IconButton.filled(
+                onPressed: _isLoading ? null : () => _sendMessage(),
+                icon: const Icon(Icons.arrow_upward_rounded, size: 20),
+                style: IconButton.styleFrom(
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
